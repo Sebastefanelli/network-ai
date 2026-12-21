@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import { Play, Pause, StepForward, RotateCcw, History } from 'lucide-react'
 import type { useLab } from './useLab'
 export function Controls({ lab }: { lab: ReturnType<typeof useLab> }) {
-  const [rate, setRate] = useState<1 | 5>(1)
+  const { rate, setRate } = lab
   const { step, speed, command, scenario } = lab
   const ended = step.t === 599
   return (

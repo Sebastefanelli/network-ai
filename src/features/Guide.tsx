@@ -9,6 +9,12 @@ export function Guide({ close }: { close: () => void }) {
         demanda de 80 Mbps pasa a la ruta de 24 ms. Abrí Ver cuello de botella y después Comparar
         mejora. La vista previa conserva tu red hasta que pulses Aplicar.
       </p>
+      <h3>Armar tu red</h3>
+      <p>
+        En Escenarios elegí Nueva red vacía. Arrastrá un cliente y un servidor al mapa, o elegí cada
+        uno y tocá dónde colocarlo. Pulsá Cable y tocá los dos equipos. Guardá el enlace y abrí
+        Demandas para definir cuánto tráfico enviar.
+      </p>
       <h3>Repetir la prueba</h3>
       <p>
         Reproducir desde 0 conserva los eventos. Reiniciar los quita y vuelve a la red base. Exportá
@@ -16,7 +22,7 @@ export function Guide({ close }: { close: () => void }) {
       </p>
       <h3>Comprobar un pronóstico</h3>
       <p>
-        Elegí Hora pico y reproducí a 5×. Pausá después de 30 segundos simulados y abrí Registro de
+        Pulsá Probar IA. La demo se detiene a los 30 segundos simulados. Abrí Registro de
         pronósticos. Cambiá de método para comparar las alertas con lo ocurrido.
       </p>
       <h3>Usar el teclado</h3>

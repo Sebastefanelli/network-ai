@@ -39,6 +39,7 @@ export function ForecastPanel({ step, forecast, model, name }: Props) {
   const { link, key, metrics } = selected
   const { points, records } = forecast.get(key)!
   const current = records.at(-1)
+  const result = records.find((r) => r.t + HORIZON === step.t)
   const ready = points.length === WINDOW && current?.t === step.t
   const method = model ? (choice ?? model.preferred) : 'reference'
   const risk = ready ? current[method] : null
@@ -53,11 +54,16 @@ export function ForecastPanel({ step, forecast, model, name }: Props) {
           ? 'Alerta de saturación'
           : 'Sin alerta'
   return (
-    <section className="card forecast" aria-label="Pronóstico de saturación">
+    <section
+      id="pronostico"
+      tabIndex={-1}
+      className="card forecast"
+      aria-label="Pronóstico de saturación"
+    >
       <div className="forecast-head">
         <h2>
           <Radar />
-          Pronóstico de saturación
+          {model && method === 'logistic' ? 'IA · ' : ''}Pronóstico de saturación
         </h2>
         <select
           aria-label="Dirección del pronóstico"
@@ -71,6 +77,22 @@ export function ForecastPanel({ step, forecast, model, name }: Props) {
           ))}
         </select>
       </div>
+      <p className="explanation">
+        {method === 'logistic'
+          ? 'La IA usa los últimos 20 s de carga para estimar si este enlace llegará al 100 % en los próximos 10 s.'
+          : 'La regla de referencia avisa si la carga actual llega al 80 %.'}
+        {result && result.observed != null && result[method] !== null && (
+          <strong>
+            A los {result.t} s {result[method] ? 'hubo alerta' : 'no hubo alerta'}
+            {method === 'logistic' && result.score !== null
+              ? ' (' + percent(result.score) + ' de probabilidad)'
+              : ''}
+            . {result.observed ? 'El enlace se saturó' : 'El enlace no se saturó'} entre los{' '}
+            {result.t + 1} y {step.t} s.{' '}
+            {result[method] === result.observed ? 'El pronóstico acertó.' : 'El pronóstico falló.'}
+          </strong>
+        )}
+      </p>
       <div className="forecast-body">
         <div>
           <p>Observación · {step.t} s</p>

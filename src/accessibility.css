@@ -14,11 +14,11 @@
   z-index: 100;
   padding: 14px 20px;
   border-radius: 8px;
-  background: white;
-  color: #194fc6;
+  background: var(--surface);
+  color: light-dark(#194fc6, var(--night-accent));
 }
 :focus-visible {
-  outline: 3px solid #6532c0;
+  outline: 3px solid light-dark(#6532c0, var(--night-violet));
   outline-offset: 2px;
 }
 :where(button, select, input, summary, a, [tabindex]) {
@@ -47,7 +47,7 @@ dialog h2 button {
   border-radius: 8px;
 }
 dialog h2 button:hover {
-  background: #eaf1ff;
+  background: light-dark(#eaf1ff, var(--night-highlight));
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -188,14 +188,14 @@ dialog {
   }
 }
 .help {
-  color: #324b71;
+  color: light-dark(#324b71, var(--night-secondary));
   width: 40px;
   height: 40px;
   flex-shrink: 0;
   border-radius: 8px;
 }
 .help:hover {
-  background: #eff3fa;
+  background: light-dark(#eff3fa, var(--night-raised));
 }
 .guide {
   width: min(520px, 94%);
@@ -203,7 +203,7 @@ dialog {
 }
 .guide h3 {
   margin: 18px 0 6px;
-  color: #184dbc;
+  color: light-dark(#184dbc, var(--night-accent));
 }
 .guide p {
   margin: 0;
@@ -225,5 +225,31 @@ dialog {
 @container (max-width:360px) {
   header .scenario {
     max-width: 110px;
+  }
+}
+dialog {
+  background: var(--surface);
+}
+header .wrap {
+  flex-wrap: wrap;
+  height: auto;
+  padding-block: 12px;
+  gap: 10px;
+}
+@container (max-width:420px) {
+  header .wrap {
+    gap: 4px;
+  }
+  header .help {
+    width: 34px;
+  }
+  header .scenario {
+    max-width: 112px;
+    padding-inline: 4px;
+  }
+}
+@container (max-width:346px) {
+  header .brand svg {
+    display: none;
   }
 }

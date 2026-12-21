@@ -4,6 +4,13 @@
 
 Laboratorio interactivo en español para explorar qué ocurre cuando falla una ruta. El visitante puede usar la demo sin cuenta ni instalación. El navegador procesa una red ficticia. Todos los recursos de la aplicación se sirven desde el sitio.
 
+## Primeros pasos
+
+- **Probar IA · 6 s** abre Hora pico y reproduce 30 segundos simulados a 5×. El panel compara la predicción del segundo 20 con lo que ocurrió. Cambiá a **Referencia por umbral** para contrastar métodos. **Deshacer** recupera la red anterior.
+- **Ver pronóstico de mi red** muestra el análisis del enlace elegido. Reproducí la simulación para reunir 20 muestras consecutivas. El modelo se ejecuta en el navegador.
+- **Armar una red**. Elegí **Escenarios → Nueva red vacía**. Arrastrá un cliente y un servidor al mapa o elegí cada equipo y tocá dónde ubicarlo. Para usar el teclado, elegí el equipo y pulsá **Configurar**. Seleccioná **Cable**, tocá los dos equipos y guardá el enlace. Con **Demandas** indicá cuántos Mbps enviar.
+- **Modo noche**. Pulsá la luna junto a la ayuda. El sol vuelve al modo claro. La interfaz toma el tema inicial del sistema y recuerda tu elección en el navegador si tiene almacenamiento disponible.
+
 ## Demo de 60 segundos
 
 1. **0–15 s**. Abrí «Sucursal con respaldo». Seguí las flechas azules por Principal. La demanda de la sucursal es de 80 Mbps.

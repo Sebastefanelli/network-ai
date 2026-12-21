@@ -1,3 +1,4 @@
+import { Theme } from './Theme'
 import { Guide } from './Guide'
 import { peak } from '../scenarios/peak'
 import { ForecastPanel } from './forecast/ForecastPanel'
@@ -7,6 +8,7 @@ import { Routes } from './Routes'
 import { useRef, useState } from 'react'
 import {
   Network,
+  Radar,
   Scissors,
   CircleHelp,
   ChartNoAxesCombined,
@@ -15,9 +17,6 @@ import {
   Download,
   Upload,
   Undo2,
-  Monitor,
-  Server,
-  Router,
   Cable,
   Activity,
   Settings2,
@@ -30,7 +29,7 @@ import { FlowSummary } from './FlowSummary'
 import { Inspector, Links } from './Links'
 import { Controls } from './Controls'
 import { Timeline } from './Timeline'
-import { Editor, type Selection, devices } from './Editor'
+import { Editor, type Selection } from './Editor'
 import { useLab } from './useLab'
 import './lab.css'
 
@@ -45,6 +44,7 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
     setAnalysis(view)
   }
   const [guide, showGuide] = useState(false)
+  const [demoId, setDemoId] = useState(0)
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const nodes = deviceState(scenario, step.t)
@@ -82,9 +82,26 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
   }
   if (!lab.ready) return <p className="wrap">Abriendo laboratorio…</p>
   const rush = scenario.id === peak.id
+  function demo() {
+    if (
+      !confirm(
+        'Vamos a abrir Hora pico y simular 30 segundos a 5×. Usá Deshacer para volver a tu red. ¿Empezar?',
+      )
+    )
+      return
+    setDemoId((id) => id + 1)
+    change(peak, true)
+    lab.setRate(5)
+    command(5, peak, 0, 30)
+    requestAnimationFrame(() => {
+      const panel = document.getElementById('pronostico')
+      panel?.focus()
+      panel?.scrollIntoView({ block: 'start' })
+    })
+  }
   const forecast = (
     <ForecastPanel
-      key={scenario.id}
+      key={scenario.id + ':' + demoId}
       step={step}
       forecast={lab.forecast}
       model={lab.model}
@@ -146,6 +163,7 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
           >
             <CircleHelp size={21} />
           </button>
+          <Theme />
           <Controls lab={lab} />
         </div>
       </header>
@@ -155,15 +173,32 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
             <h1>{scenario.name}</h1>
             <p>
               {rush
-                ? 'Elegí 5× y pulsá Reproducir. A los 19 s aparece el primer pronóstico y a los 29 s podés comprobarlo.'
+                ? step.t >= 30
+                  ? 'Abrí el registro y compará la predicción de los 20 s con la carga que hubo a los 30 s.'
+                  : speed
+                    ? 'Mirá cómo sube la carga. La primera predicción aparece a los 19 s.'
+                    : 'Pulsá Reproducir. La primera predicción aparece a los 19 s.'
                 : primary
                   ? primary.up
                     ? 'Cortá el enlace principal y observá cómo cambia la ruta del tráfico.'
                     : step.totals.unmet
                       ? 'Compará las mejoras para recuperar el caudal sin perder la prueba actual.'
                       : 'El enlace principal sigue caído. La red cubre la demanda actual.'
-                  : 'Elegí un equipo o enlace para inspeccionar la red.'}
+                  : nodes.length < 2
+                    ? 'Elegí un cliente y un servidor en la bandeja. Tocá el mapa para colocar cada uno.'
+                    : !step.links.length
+                      ? 'Elegí Cable y tocá dos equipos para unirlos.'
+                      : !step.flows.length
+                        ? 'Abrí Demandas para enviar tráfico entre dos equipos.'
+                        : 'Tocá un equipo o enlace para inspeccionarlo.'}
             </p>
+            <div className="ai-entry">
+              <button onClick={demo}>
+                <Radar size={18} />
+                {lab.model === null ? 'Probar pronóstico' : 'Probar IA'} · 6 s
+              </button>
+              {step.links.length > 0 && <a href="#pronostico">Ver pronóstico de mi red</a>}
+            </div>
           </div>
           <div className="experiment">
             <button
@@ -259,34 +294,20 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
               <span>{speed ? 'En marcha' : 'En pausa'}</span>
             </div>
             <div className="canvas">
-              <div className="palette">
-                {(
-                  [
-                    ['client', Monitor],
-                    ['router', Router],
-                    ['switch', Network],
-                    ['server', Server],
-                  ] as const
-                ).map(([kind, Icon]) => (
-                  <button
-                    key={kind}
-                    aria-label={'Agregar ' + devices[kind]}
-                    title={'Agregar ' + devices[kind]}
-                    onClick={() => edit({ key: 'nodes', kind })}
-                  >
-                    <Icon />
-                    {devices[kind]}
-                  </button>
-                ))}
-              </div>
               <Topology
+                key={scenario.id}
                 scenario={{ ...scenario, nodes }}
+                base={scenario}
+                change={change}
+                error={setError}
+                pause={() => command(0)}
+                time={step.t}
                 links={step.links}
                 path={step.flows.flatMap((f) => f.path)}
                 selected={selected}
                 inspect={inspect}
                 paused={!speed}
-                edit={(id) => edit({ key: 'nodes', id })}
+                edit={edit}
                 move={(id, x, y) =>
                   change({
                     ...scenario,

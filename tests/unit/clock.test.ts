@@ -66,3 +66,16 @@ test('las 600 instantáneas son idénticas a 1× y 5×, con una pausa intermedia
     vi.useRealTimers()
   }
 })
+
+test('la demo guiada termina exactamente en 30 s', () => {
+  vi.useFakeTimers()
+  try {
+    const ticks: number[] = []
+    const start = createClock(({ step }) => ticks.push(step.t))
+    start({ scenario, run: 1, t: 0, speed: 5, stopAt: 30 })
+    vi.advanceTimersByTime(10000)
+    expect(ticks).toEqual(Array.from({ length: 31 }, (_, i) => i))
+  } finally {
+    vi.useRealTimers()
+  }
+})

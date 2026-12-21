@@ -1,0 +1,118 @@
+.canvas {
+  flex-direction: column;
+}
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: light-dark(#f6f9ff, #142134);
+  border-bottom: 1px solid var(--line);
+}
+.dock .palette {
+  flex-direction: row;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+}
+.dock .palette button {
+  color: inherit;
+  width: 74px;
+  padding: 5px 2px;
+  border: 1px solid transparent;
+  gap: 2px;
+}
+.dock .palette button[draggable] {
+  cursor: grab;
+}
+.dock .palette button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: light-dark(#e4eeff, #243e66);
+}
+.dock .palette button:last-child svg {
+  color: light-dark(#ba5106, #ffb65a);
+  width: 28px;
+  height: 34px;
+}
+.dock-info {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.dock-info div {
+  display: flex;
+  gap: 16px;
+}
+.dock-info button {
+  color: var(--blue);
+  min-height: 32px;
+  gap: 4px;
+}
+.palette .symbol,
+.device .symbol {
+  width: 41px;
+  height: 34px;
+  color: light-dark(#215abe, #8ebaff);
+  stroke: light-dark(#173f85, #558fe5);
+}
+.symbol.router {
+  color: light-dark(#087778, #69d8cf);
+  stroke: light-dark(#035555, #429c98);
+}
+.symbol.switch {
+  color: light-dark(#6352b0, #c0afff);
+  stroke: light-dark(#44388b, #9082d5);
+}
+.symbol.server {
+  color: light-dark(#495c79, #acbfd9);
+  stroke: light-dark(#304464, #8099ba);
+}
+.symbol .shine {
+  stroke: light-dark(white, #102341);
+  fill: none;
+}
+.device.down .symbol {
+  filter: grayscale(1);
+}
+.diagram.placing .react-flow__pane,
+.diagram.wiring .react-flow__node {
+  cursor: crosshair;
+}
+.diagram.wiring .device {
+  border-style: dashed;
+}
+.diagram.wiring .origin .device {
+  outline: 3px solid var(--blue);
+  outline-offset: 4px;
+}
+.map {
+  container-type: inline-size;
+}
+@container (max-width:660px) {
+  .dock {
+    display: block;
+    padding: 6px;
+  }
+  .dock .palette {
+    justify-content: space-around;
+    gap: 0;
+  }
+  .dock .palette button {
+    width: 20%;
+    font-size: 11px;
+  }
+  .dock-info {
+    font-size: 13px;
+    text-align: center;
+    padding-block: 3px;
+  }
+  .dock-info div {
+    justify-content: center;
+  }
+  .palette .symbol,
+  .device .symbol {
+    width: 34px;
+    height: 30px;
+  }
+}

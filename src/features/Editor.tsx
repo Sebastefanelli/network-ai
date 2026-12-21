@@ -8,7 +8,12 @@ import type { Snapshot } from '../engine/simulate'
 
 const titles = { nodes: 'Equipo', links: 'Enlace', flows: 'Demanda' }
 export const devices = { client: 'Cliente', router: 'Router', switch: 'Switch', server: 'Servidor' }
-export type Selection = { key: Collection; id?: string; kind?: Device['kind'] }
+export type Selection = {
+  key: Collection
+  id?: string
+  kind?: Device['kind']
+  endpoints?: [string, string]
+}
 type Props = {
   scenario: Scenario
   step: Snapshot
@@ -219,7 +224,11 @@ export function Editor({ scenario: s, selection, step, close, change }: Props) {
                   <select
                     name="a"
                     disabled={key === 'links' && !!id}
-                    defaultValue={(key === 'links' ? link?.a : flow?.from) ?? s.nodes[0]?.id}
+                    defaultValue={
+                      (key === 'links' ? link?.a : flow?.from) ??
+                      selection.endpoints?.[0] ??
+                      s.nodes[0]?.id
+                    }
                   >
                     {options}
                   </select>
@@ -229,7 +238,11 @@ export function Editor({ scenario: s, selection, step, close, change }: Props) {
                   <select
                     name="b"
                     disabled={key === 'links' && !!id}
-                    defaultValue={(key === 'links' ? link?.b : flow?.to) ?? s.nodes[1]?.id}
+                    defaultValue={
+                      (key === 'links' ? link?.b : flow?.to) ??
+                      selection.endpoints?.[1] ??
+                      s.nodes[1]?.id
+                    }
                   >
                     {options}
                   </select>

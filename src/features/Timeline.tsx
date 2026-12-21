@@ -45,13 +45,18 @@ export function Timeline({ history, events }: { history: Snapshot[]; events: Net
                 strokeDasharray="6 3"
                 fill="none"
               />
-              <polyline points={points('delivered')} stroke="#215deb" strokeWidth="3" fill="none" />
+              <polyline
+                points={points('delivered')}
+                stroke="var(--blue)"
+                strokeWidth="3"
+                fill="none"
+              />
               <line x1={x} x2={x} y1="0" y2="80" stroke="#8cacf7" />
               <circle
                 cx={x}
                 cy={74 - (70 * selected.totals.delivered) / peak}
                 r="4"
-                fill="#215deb"
+                fill="var(--blue)"
               />
             </svg>
             <input

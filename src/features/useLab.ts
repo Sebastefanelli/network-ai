@@ -20,6 +20,7 @@ export function useLab(example: Scenario) {
   const [unavailable, setUnavailable] = useState(false)
   const [saved, setSaved] = useState<Session>()
 
+  const [rate, setRate] = useState<1 | 5>(1)
   const [speed, setSpeed] = useState<Speed>(0)
   const [undo, setUndo] = useState<State[]>([])
   const [error, setError] = useState('')
@@ -42,7 +43,7 @@ export function useLab(example: Scenario) {
               forecast: advanceForecast(old.forecast, data.step, current),
             },
       )
-      if (data.step.t === 599) setSpeed(0)
+      if (data.stopped || data.step.t === 599) setSpeed(0)
     }
     let active = true
     void loadModel().then((result) => {
@@ -77,8 +78,8 @@ export function useLab(example: Scenario) {
     }
   }, [scenario, step.t, ready, unavailable])
 
-  function command(speed: Speed, next = scenario, t = step.t) {
-    const message: Command = { run: ++run.current, scenario: next, t, speed }
+  function command(speed: Speed, next = scenario, t = step.t, stopAt?: number) {
+    const message: Command = { run: ++run.current, scenario: next, t, speed, stopAt }
     worker.current?.postMessage(message)
     setSpeed(speed)
   }
@@ -114,6 +115,8 @@ export function useLab(example: Scenario) {
   }
   return {
     scenario,
+    rate,
+    setRate,
     step,
     history,
     model,

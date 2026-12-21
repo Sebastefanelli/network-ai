@@ -5,10 +5,10 @@ button:disabled {
 input,
 select {
   font: inherit;
-  border: 1px solid #c8d3e4;
+  border: 1px solid light-dark(#c8d3e4, var(--night-border));
   border-radius: 8px;
   padding: 10px;
-  background: white;
+  background: var(--surface);
   color: inherit;
   min-width: 0;
 }
@@ -54,14 +54,14 @@ select:focus-visible {
   height: 17px;
 }
 .controls .play {
-  background: var(--blue);
+  background: var(--primary);
   color: white;
 }
 .tools {
   margin-bottom: 14px;
   flex-wrap: wrap;
   gap: 4px;
-  color: #354860;
+  color: light-dark(#354860, var(--night-secondary));
 }
 .tools small {
   margin-left: auto;
@@ -70,8 +70,8 @@ select:focus-visible {
 .tools button:hover,
 .palette button:hover,
 .editor button:not(.action):hover {
-  background: #e5edfc;
-  color: #174dbb;
+  background: light-dark(#e5edfc, var(--night-highlight));
+  color: light-dark(#174dbb, var(--night-accent));
 }
 .tools button:first-child {
   margin-left: -9px;
@@ -96,7 +96,7 @@ select:focus-visible {
   gap: 5px;
   width: 67px;
   padding: 10px 0;
-  color: #445777;
+  color: light-dark(#445777, var(--night-secondary));
 }
 .palette svg {
   width: 22px;
@@ -105,8 +105,8 @@ select:focus-visible {
   min-width: 0;
 }
 .device.down {
-  border-color: #c03b4b;
-  color: #c03b4b;
+  border-color: light-dark(#c03b4b, var(--night-danger));
+  color: light-dark(#c03b4b, var(--night-danger));
 }
 .device span {
   max-width: 155px;
@@ -150,7 +150,7 @@ select:focus-visible {
   width: 100%;
   height: 70px;
   display: block;
-  background: linear-gradient(#fff, #f3f6fe);
+  background: linear-gradient(#fff, light-dark(#f3f6fe, var(--night-raised)));
   margin-top: 10px;
 }
 .timeline input {
@@ -228,11 +228,11 @@ select:focus-visible {
 }
 .editor form .delete:not(.action),
 [role='alert'] {
-  color: #ae2436;
+  color: light-dark(#ae2436, var(--night-danger));
 }
 [role='alert'] {
   padding: 12px;
-  background: #ffedf0;
+  background: light-dark(#ffedf0, var(--night-danger-bg));
   border-radius: 10px;
   margin-bottom: 12px;
 }
@@ -323,7 +323,7 @@ dialog,
     font-size: 13px;
     gap: 5px;
     margin: 0;
-    background: white;
+    background: var(--surface);
     padding: 8px 4px;
     border: 1px solid var(--line);
   }
@@ -344,13 +344,13 @@ dialog,
 }
 .scenario {
   max-width: 160px;
-  background: #f3f6fc;
+  background: light-dark(#f3f6fc, var(--night-raised));
   border: 0;
   font-weight: 600;
   font-size: 14px;
 }
 .hint {
-  background: #f5f8fe;
+  background: light-dark(#f5f8fe, var(--night-raised));
   border-radius: 8px;
   padding: 14px;
 }

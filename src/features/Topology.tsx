@@ -1,3 +1,6 @@
+import { Palette, SymbolDevice, dragType, type Tool, type Kind } from './Palette'
+import { devices, type Selection } from './Editor'
+import { newId } from '../domain/edit'
 import { useEffect, useRef, useState } from 'react'
 import {
   ReactFlow,
@@ -12,30 +15,19 @@ import {
   type NodeProps,
   type ReactFlowInstance,
 } from '@xyflow/react'
-import {
-  Monitor,
-  Router,
-  Server,
-  Network,
-  Maximize,
-  Minus,
-  Plus,
-  Unplug,
-  LocateFixed,
-} from 'lucide-react'
+import { Maximize, Minus, Plus, Unplug, LocateFixed } from 'lucide-react'
 import type { Scenario } from '../domain/scenario'
 import type { LinkResult } from '../engine/simulate'
 import { number, status } from './status'
 
 type Device = Node<{ node: Scenario['nodes'][number]; active: boolean }>
 type Wire = Edge<{ link: LinkResult; inspect: () => void; selected: boolean }>
-const icons = { client: Monitor, server: Server, router: Router, switch: Network }
+
 function DeviceView({ data: { node, active } }: NodeProps<Device>) {
-  const Icon = icons[node.kind]
   return (
     <div className={'device ' + node.kind + (node.up ? ' ' : ' down ') + (active ? 'active' : '')}>
       <Handle type="target" position={Position.Left} />
-      <Icon size={32} strokeWidth={1.8} />
+      <SymbolDevice kind={node.kind} />
       <span>
         {node.name}
         {!node.up && ' · Apagado'}
@@ -114,6 +106,11 @@ export function Topology({
   move,
   edit,
   paused,
+  base,
+  change,
+  error,
+  pause,
+  time,
 }: {
   scenario: Scenario
   links: LinkResult[]
@@ -121,20 +118,31 @@ export function Topology({
   selected: string | null
   inspect: (id: string) => void
   move: (id: string, x: number, y: number) => void
-  edit: (id: string) => void
+  edit: (selection: Selection) => void
+  base: Scenario
+  change: (scenario: Scenario, reset: boolean) => void
+  error: (message: string) => void
+  pause: () => void
+  time: number
   paused: boolean
 }) {
+  const placed = useRef<string | null>(null)
   const [view, setView] = useState<Diagram>()
   const container = useRef<HTMLDivElement>(null)
   const [compact, setCompact] = useState(false)
+  const empty = scenario.nodes.length === 0
   useEffect(() => {
+    let width = container.current!.clientWidth
+    setCompact(width < 645)
     const observer = new ResizeObserver(([entry]) => {
+      if (Math.abs(width - entry.contentRect.width) < 1) return
+      width = entry.contentRect.width
       setCompact(entry.contentRect.width < 645)
-      if (view) requestAnimationFrame(() => view.fitView(fit))
+      if (view && !empty) requestAnimationFrame(() => view.fitView(fit))
     })
     observer.observe(container.current!)
     return () => observer.disconnect()
-  }, [view])
+  }, [view, empty])
 
   const [drag, setDrag] = useState<{ id: string; position: { x: number; y: number } }>()
   const [focus, setFocus] = useState<string>()
@@ -146,14 +154,85 @@ export function Topology({
     scenario.nodes[0]
   useEffect(() => {
     if (!view) return
+    if (placed.current) {
+      placed.current = null
+      return
+    }
+    // Con el lienzo vacío React Flow aplaza fitView hasta que aparece el primer nodo.
+    if (empty) {
+      void view.setViewport({ x: 0, y: 0, zoom: 1 })
+      return
+    }
     const frame = requestAnimationFrame(() => view.fitView(fit))
     return () => cancelAnimationFrame(frame)
-  }, [view, compact, scenario.nodes.length, scenario.id])
+  }, [view, compact, scenario.nodes.length, scenario.id, empty])
   const size = compact ? 52 : 70
+  const [tool, setTool] = useState<Tool>()
+  const [origin, setOrigin] = useState<string>()
+  function choose(next?: Tool) {
+    if (next && !paused) pause()
+    setOrigin(undefined)
+    setTool(next)
+  }
+  useEffect(() => {
+    setTool(undefined)
+    setOrigin(undefined)
+  }, [base, selected])
+  useEffect(() => {
+    if (!paused) {
+      setTool(undefined)
+      setOrigin(undefined)
+      return
+    }
+    if (!tool) return
+    function cancel(e: KeyboardEvent) {
+      if (e.key === 'Escape') choose()
+    }
+    window.addEventListener('keydown', cancel)
+    return () => window.removeEventListener('keydown', cancel)
+  }, [tool, paused])
+  function configure(selection: Selection) {
+    choose()
+    edit(selection)
+  }
+  function place(kind: Kind, event: { clientX: number; clientY: number }) {
+    if (!view) return
+    const pos = view.screenToFlowPosition({ x: event.clientX, y: event.clientY })
+    const id = newId(base.nodes, 'n')
+    let number = base.nodes.length + 1
+    const prefix = devices[kind] + ' '
+    while (base.nodes.some((n) => n.name === prefix + number)) number++
+    const node = {
+      kind,
+      id,
+      up: true,
+      name: prefix + number,
+      x: Math.round((pos.x - size / 2) / sx),
+      y: Math.round((pos.y - size / 2) / sy),
+    }
+    if (
+      base.nodes.some(
+        (n) => Math.abs(n.x - node.x) * sx < size + 8 && Math.abs(n.y - node.y) * sy < size + 24,
+      )
+    ) {
+      error('Ese lugar está ocupado. Elegí un espacio libre en el mapa.')
+      return
+    }
+    if (time && !confirm('Agregar un equipo reinicia el historial en 0 s. ¿Continuar?')) return
+    try {
+      change({ ...base, nodes: [...base.nodes, node] }, true)
+      placed.current = id
+      setFocus(id)
+      choose()
+    } catch (err) {
+      error((err as Error).message)
+    }
+  }
   const nodes: Device[] = scenario.nodes.map((node) => ({
     id: node.id,
     position: drag?.id === node.id ? drag.position : { x: node.x * sx, y: node.y * sy },
     type: 'device',
+    className: origin === node.id ? 'origin' : '',
     width: size,
     height: size,
     measured: { width: size, height: size },
@@ -171,85 +250,119 @@ export function Topology({
     data: { link, inspect: () => inspect(link.id), selected: selected === link.id },
   }))
   return (
-    <div
-      ref={container}
-      className={compact ? 'diagram compact' : 'diagram'}
-      role="group"
-      aria-label="Topología de red"
-    >
-      <ReactFlow
-        onFocusCapture={(event) => {
-          const target = event.target
-          if (!view || !target.matches('.wire-label:focus-visible')) return
-          const frame = container.current!.getBoundingClientRect()
-          const rect = target.getBoundingClientRect()
-          if (
-            rect.left < frame.left ||
-            rect.right > frame.right ||
-            rect.top < frame.top ||
-            rect.bottom > frame.bottom
-          ) {
-            const center = view.screenToFlowPosition({
-              x: rect.left + rect.width / 2,
-              y: rect.top + rect.height / 2,
-            })
-            void view.setCenter(center.x, center.y, { zoom: 1 })
+    <>
+      <Palette
+        tool={tool}
+        source={scenario.nodes.find((n) => n.id === origin)?.name}
+        count={nodes.length}
+        choose={choose}
+        edit={configure}
+      />
+      <div
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes(dragType)) {
+            e.preventDefault()
+            e.dataTransfer.dropEffect = 'copy'
           }
         }}
-        aria-label="Diagrama interactivo. Usá Equipos para mover nodos y Conectar para crear enlaces."
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        onInit={setView}
-        fitViewOptions={fit}
-        minZoom={0.01}
-        maxZoom={2}
-        nodesDraggable={paused}
-        onNodeClick={(_, node) => {
-          setFocus(node.id)
-          edit(node.id)
+        onDrop={(e) => {
+          e.preventDefault()
+          const kind = e.dataTransfer.getData(dragType)
+          if (Object.hasOwn(devices, kind)) place(kind as Kind, e)
         }}
-        onNodeDrag={(_, node) => setDrag({ id: node.id, position: node.position })}
-        onNodeDragStop={(_, node) => {
-          setDrag(undefined)
-          setFocus(node.id)
-          move(node.id, Math.round(node.position.x / sx), Math.round(node.position.y / sy))
-        }}
-        nodesConnectable={false}
-        elementsSelectable={false}
-        nodesFocusable={false}
-        edgesFocusable={false}
-        zoomOnScroll={false}
-        zoomOnDoubleClick={false}
-        zoomOnPinch={false}
-        zoomActivationKeyCode={null}
-        preventScrolling={false}
-        onEdgeClick={(_, edge) => inspect(edge.id)}
-        proOptions={{ hideAttribution: true }}
+        ref={container}
+        className={
+          'diagram' +
+          (compact ? ' compact' : '') +
+          (tool === 'cable' ? ' wiring' : tool ? ' placing' : '')
+        }
+        role="group"
+        aria-label="Topología de red"
       >
-        <Background gap={19} size={1.25} color="#ced9ea" />
-      </ReactFlow>
-      <div className="zoom">
-        <button aria-label="Acercar" onClick={() => view?.zoomIn()}>
-          <Plus />
-        </button>
-        <button aria-label="Alejar" onClick={() => view?.zoomOut()}>
-          <Minus />
-        </button>
-        <button
-          aria-label="Centrar selección"
-          disabled={!center}
-          onClick={() =>
-            center && view?.setCenter(center.x * sx + 30, center.y * sy + 30, { zoom: 1.2 })
-          }
+        <ReactFlow
+          onFocusCapture={(event) => {
+            const target = event.target
+            if (!view || !target.matches('.wire-label:focus-visible')) return
+            const frame = container.current!.getBoundingClientRect()
+            const rect = target.getBoundingClientRect()
+            if (
+              rect.left < frame.left ||
+              rect.right > frame.right ||
+              rect.top < frame.top ||
+              rect.bottom > frame.bottom
+            ) {
+              const center = view.screenToFlowPosition({
+                x: rect.left + rect.width / 2,
+                y: rect.top + rect.height / 2,
+              })
+              void view.setCenter(center.x, center.y, { zoom: 1 })
+            }
+          }}
+          aria-label="Diagrama interactivo. Usá Equipos para mover nodos y Conectar para crear enlaces."
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          onInit={setView}
+          fitViewOptions={fit}
+          minZoom={0.01}
+          maxZoom={2}
+          nodesDraggable={paused && !tool}
+          onPaneClick={(event) => {
+            if (tool && tool !== 'cable') place(tool, event)
+          }}
+          onNodeClick={(_, node) => {
+            setFocus(node.id)
+            if (tool === 'cable') {
+              if (!origin || origin === node.id) setOrigin(origin ? undefined : node.id)
+              else configure({ key: 'links', endpoints: [origin, node.id] })
+            } else if (!tool) configure({ key: 'nodes', id: node.id })
+          }}
+          onNodeDrag={(_, node) => setDrag({ id: node.id, position: node.position })}
+          onNodeDragStop={(_, node) => {
+            setDrag(undefined)
+            setFocus(node.id)
+            move(node.id, Math.round(node.position.x / sx), Math.round(node.position.y / sy))
+          }}
+          nodesConnectable={false}
+          elementsSelectable={false}
+          nodesFocusable={false}
+          edgesFocusable={false}
+          zoomOnScroll={false}
+          zoomOnDoubleClick={false}
+          zoomOnPinch={false}
+          zoomActivationKeyCode={null}
+          preventScrolling={false}
+          onEdgeClick={(_, edge) => inspect(edge.id)}
+          proOptions={{ hideAttribution: true }}
         >
-          <LocateFixed />
-        </button>
-        <button aria-label="Ajustar a pantalla" onClick={() => view?.fitView(fit)}>
-          <Maximize />
-        </button>
+          <Background gap={19} size={1.25} color="var(--dots)" />
+        </ReactFlow>
+        <div className="zoom">
+          <button aria-label="Acercar" onClick={() => view?.zoomIn()}>
+            <Plus />
+          </button>
+          <button aria-label="Alejar" onClick={() => view?.zoomOut()}>
+            <Minus />
+          </button>
+          <button
+            aria-label="Centrar selección"
+            disabled={!center}
+            onClick={() =>
+              center && view?.setCenter(center.x * sx + 30, center.y * sy + 30, { zoom: 1.2 })
+            }
+          >
+            <LocateFixed />
+          </button>
+          <button
+            aria-label="Ajustar a pantalla"
+            disabled={empty}
+            onClick={() => view?.fitView(fit)}
+          >
+            <Maximize />
+          </button>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

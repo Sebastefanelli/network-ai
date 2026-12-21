@@ -79,6 +79,7 @@ test('edición de nodos y enlaces, borrado en cascada y deshacer', async ({ page
     await d.accept()
   })
   await button(page, 'Agregar Switch').click()
+  await button(page, 'Configurar').click()
   await page.getByLabel('Nombre').fill('Planta')
   await button(page, 'Agregar equipo').click()
   await expect(page.locator('.device')).toHaveCount(5)
@@ -158,6 +159,7 @@ test('cambio de escenario, edición cancelada y retorno al ejemplo', async ({ pa
   await button(page, 'Avanzar un segundo').click()
   await expect(clock(page)).toHaveText('1 s')
   await button(page, 'Agregar Servidor').click()
+  await button(page, 'Configurar').click()
   await button(page, 'Agregar equipo').click()
   await button(page, 'Cerrar').click()
   await expect(clock(page)).toHaveText('1 s')
@@ -169,6 +171,7 @@ test('cambio de escenario, edición cancelada y retorno al ejemplo', async ({ pa
   await expect(clock(page)).toHaveText('0 s')
   for (const name of ['Cliente', 'Servidor', 'Router', 'Switch']) {
     await button(page, 'Agregar ' + name).click()
+    await button(page, 'Configurar').click()
     await button(page, 'Agregar equipo').click()
   }
   const custom = await exported(page)
