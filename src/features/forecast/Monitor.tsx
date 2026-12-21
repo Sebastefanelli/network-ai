@@ -1,4 +1,5 @@
-import { Radar, Play, Pause } from 'lucide-react'
+import { LiveForecast } from './LiveForecast'
+import { Radar, Play } from 'lucide-react'
 import type { Diagnosis, Issue } from '../../ml/monitor'
 import type { Snapshot, LinkResult } from '../../engine/simulate'
 import { HORIZON, WINDOW } from '../../ml/windows'
@@ -57,15 +58,16 @@ type Props = {
   step: Snapshot
   name: Name
   model: boolean
+  rerouted: boolean
   playing: boolean
   inspect: (id: string) => void
   compare: () => void
   edit: () => void
   run: (t: number) => void
-  pause: () => void
 }
 export function Monitor({
   diagnosis,
+  rerouted,
   step,
   name,
   model,
@@ -74,9 +76,8 @@ export function Monitor({
   compare,
   edit,
   run,
-  pause,
 }: Props) {
-  const { issues, ready, monitored } = diagnosis
+  const { issues } = diagnosis
   const stop = Math.min(599, step.t < WINDOW ? WINDOW : step.t + HORIZON)
   const noDemand = !step.flows.length
   const disconnected = step.totals.disconnected > 0
@@ -84,7 +85,7 @@ export function Monitor({
     <section id="monitor" tabIndex={-1} className="card monitor" aria-label="Diagnóstico en vivo">
       <h2>
         <Radar />
-        {model ? 'IA en tu red' : 'Monitor de red'}
+        Diagnóstico en vivo
         <small>{step.t} s</small>
       </h2>
       <div className="readings" aria-live={playing ? 'off' : 'polite'}>
@@ -107,38 +108,31 @@ export function Monitor({
               ? 'Los cables solos no generan tráfico. Creá una demanda entre dos equipos para probar la red.'
               : !step.totals.demand
                 ? 'Todavía no se pide tráfico. Avanzá hasta el primer envío programado.'
-                : step.t > 599 - HORIZON
-                  ? 'No quedan diez segundos completos para comprobar el pronóstico.'
-                  : !ready
-                    ? 'Simulá tráfico para buscar saturación en todos los enlaces. La primera predicción necesita 20 muestras seguidas por sentido.'
-                    : 'Sin alertas actuales. El pronóstico cubre los próximos 10 s.'}
-          </p>
-        )}
-        {monitored > 0 && (
-          <p className="coverage">
-            {ready} de {monitored} sentidos con tráfico evaluados ·{' '}
-            {model ? 'Modelo de IA' : 'Regla del 80 %'}
+                : 'El tráfico llega a destino sin saturar los enlaces.'}
           </p>
         )}
       </div>
+      <LiveForecast
+        diagnosis={diagnosis}
+        name={name}
+        step={step}
+        model={model}
+        rerouted={rerouted}
+      />
       <div className="monitor-actions">
-        {playing ? (
-          <button className="action" onClick={pause}>
-            <Pause />
-            Pausar simulación
-          </button>
-        ) : noDemand ? (
-          <button className="action" onClick={edit}>
-            Crear demanda de tráfico
-          </button>
-        ) : (
-          step.t < 599 && (
-            <button className="action" onClick={() => run(stop)}>
-              <Play />
-              {step.t === 0 ? 'Simular mi red · 20 s' : 'Simular ' + (stop - step.t) + ' s más'}
+        {!playing &&
+          (noDemand ? (
+            <button className="action" onClick={edit}>
+              Crear demanda de tráfico
             </button>
-          )
-        )}
+          ) : (
+            step.t < 599 && (
+              <button className="action" onClick={() => run(stop)}>
+                <Play />
+                {step.t === 0 ? 'Simular mi red · 20 s' : 'Simular ' + (stop - step.t) + ' s más'}
+              </button>
+            )
+          ))}
         {step.totals.unmet > 0 && (
           <button className="reset" onClick={compare}>
             Ver soluciones

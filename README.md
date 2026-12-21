@@ -4,6 +4,14 @@
 
 Laboratorio interactivo en español para explorar qué ocurre cuando falla una ruta. El visitante puede usar la demo sin cuenta ni instalación. El navegador procesa una red ficticia. Todos los recursos de la aplicación se sirven desde el sitio.
 
+## Seguir los paquetes y entender un desvío
+
+En **Sucursal con respaldo**, pulsá **Ver tráfico** y después **Cortar enlace principal**. Los sobres pasan de Principal a Respaldo. **Último cambio de ruta** compara el recorrido, la entrega y el retardo en el instante del cambio. Si falla también el respaldo, el flujo sin conexión deja de enviar sobres. Restaurá el enlace para ver la recuperación.
+
+- **Movimiento**. Los sobres ilustran la dirección del caudal entregado en cada cable. La simulación calcula Mbps por segundo lógico. La animación usa un ritmo legible y una cantidad limitada de símbolos, sin simular paquetes individuales ni tiempos reales de tránsito.
+- **Tiempo**. El corte en marcha mantiene el reloj y la parada programada. Abrir el inspector pausa el reloj. Cortar o restaurar desde ese panel recupera el ritmo previo. Con el reloj detenido, el cambio de ruta tiene una breve vista previa. **Paquetes** oculta los sobres y el ajuste de movimiento reducido conserva las flechas estáticas.
+- **Diagnóstico en vivo**. El simulador informa de inmediato el corte y la carga observada. El modelo estima la probabilidad de saturación para los próximos diez segundos. Reúne veinte muestras consecutivas por sentido y descarta el historial afectado por cambios de ruta. El panel destaca la mayor probabilidad entre los sentidos con tráfico evaluables. El modelo no predice el corte del cable.
+
 ## Probar la red de oficina
 
 La pregunta de esta prueba es si los usuarios internos y las visitas desde Internet pueden acceder al servidor web al mismo tiempo. Elegí **Abrir red de oficina**. **Diagnóstico en vivo** lleva al monitor junto al mapa o debajo en el celular.
@@ -39,7 +47,7 @@ Para una red más simple, uní dos equipos con 100 Mbps y elegí **Usar pico de 
 
 ## Demo de 60 segundos
 
-1. **0–15 s**. Abrí «Sucursal con respaldo». Seguí las flechas azules por Principal. La demanda de la sucursal es de 80 Mbps.
+1. **0–15 s**. Abrí «Sucursal con respaldo». Pulsá **Ver tráfico** y seguí los sobres por Principal. La demanda de la sucursal es de 80 Mbps.
 2. **15–30 s**. Pulsá **Cortar enlace principal**. El tráfico pasa a Respaldo. Compará el caudal y el retardo de ida.
 3. **30–45 s**. Pulsá **Ver cuello de botella**. En el sentido Sucursal → Respaldo se ofrecen 80 Mbps a un enlace de 50. La carga es 80/50 = 160 % y la utilización 50/50 = 100 %. En el sentido contrario no hay demanda. Cerrá con Escape o la cruz.
 4. **45–60 s**. Abrí **Comparar mejora**. Revisá la ampliación de ac de 50 a 100 Mbps y pulsá **Aplicar**. Recuperás los 80 Mbps con 24 ms de retardo. Usá **Deshacer** y después **Restaurar enlace principal** para volver a 10 ms.

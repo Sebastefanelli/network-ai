@@ -3,6 +3,12 @@ import { Dialog } from './Dialog'
 export function Guide({ close }: { close: () => void }) {
   return (
     <Dialog title="Guía del laboratorio" className="guide" close={close}>
+      <h3>Seguir los paquetes</h3>
+      <p>
+        Ver tráfico pone el reloj en marcha. Los sobres indican por dónde y en qué sentido viajan
+        los datos entregados. Su cantidad y velocidad son ilustrativas. Paquetes permite ocultarlos.
+        Al cortar un cable en pausa, el mapa muestra el desvío unos segundos sin avanzar el reloj.
+      </p>
       <h3>Probar una red con tráfico</h3>
       <p>
         Elegí Abrir red de oficina y después Simular mi red. A los 20 s, tocá Riesgo IA para ver qué

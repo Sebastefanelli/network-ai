@@ -1,3 +1,4 @@
+import { TrafficMap } from './traffic/TrafficMap'
 import { office } from '../scenarios/office'
 import { diagnose } from '../ml/monitor'
 import { Monitor } from './forecast/Monitor'
@@ -16,7 +17,6 @@ import {
   CircleHelp,
   ChartNoAxesCombined,
   PlugZap,
-  Workflow,
   Download,
   Upload,
   Undo2,
@@ -63,10 +63,18 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
   const nodes = deviceState(scenario, step.t)
   const down = new Set(nodes.filter((n) => !n.up).map((n) => n.id))
   const current = step.links.find((l) => l.id === selected)
-  const primary = scenario.id === example.id ? step.links.find((l) => l.id === 'ab') : undefined
-  const name = (id: string) => scenario.nodes.find((n) => n.id === id)?.name ?? id
+  const shortcutId =
+    scenario.id === example.id ? 'ab' : scenario.id === office.id ? 'ra' : undefined
+  const primary = step.links.find((link) => link.id === shortcutId)
+  const cableName =
+    primary && scenario.id === office.id
+      ? name(primary.a) + ' ↔ ' + name(primary.b)
+      : 'enlace principal'
+  function name(id: string) {
+    return scenario.nodes.find((n) => n.id === id)?.name ?? id
+  }
   function inspect(id: string) {
-    if (speed) command(0)
+    lab.pauseForInspection()
     select(id)
   }
   function edit(selection: Selection) {
@@ -77,7 +85,10 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
   function toggle(link: typeof primary) {
     if (!link) return
     try {
-      change(record(scenario, { kind: 'linkState', id: link.id, t: step.t, up: !link.up }))
+      lab.switchLink(
+        record(scenario, { kind: 'linkState', id: link.id, t: step.t, up: !link.up }),
+        selected !== null,
+      )
       select(null)
     } catch (err) {
       setError((err as Error).message)
@@ -122,7 +133,8 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
       panel?.scrollIntoView({ block: 'start' })
     })
   }
-  const first = diagnosis.issues[0]
+  const first =
+    diagnosis.issues.find((i) => i.kind !== 'down') ?? diagnosis.highest ?? diagnosis.issues[0]
   const forecast = (
     <ForecastPanel
       key={scenario.id + ':' + demoId}
@@ -200,7 +212,7 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
             <h1>{scenario.name}</h1>
             <p>
               {scenario.id === office.id
-                ? officeHint(step.t, step.totals.unmet, !!first)
+                ? officeHint(step.t, step.totals.unmet, diagnosis.issues.length > 0)
                 : rush
                   ? step.t >= 30
                     ? 'Abrí el registro y compará la predicción de los 20 s con la carga que hubo a los 30 s.'
@@ -208,11 +220,15 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
                       ? 'Mirá cómo sube la carga. La primera predicción aparece a los 19 s.'
                       : 'Pulsá Reproducir. La primera predicción aparece a los 19 s.'
                   : primary
-                    ? primary.up
-                      ? 'Cortá el enlace principal y observá cómo cambia la ruta del tráfico.'
-                      : step.totals.unmet
-                        ? 'Compará las mejoras para recuperar el caudal sin perder la prueba actual.'
-                        : 'El enlace principal sigue caído. La red cubre la demanda actual.'
+                    ? step.totals.disconnected
+                      ? 'El tráfico no tiene ruta. Restaurá un enlace para volver a conectar los equipos.'
+                      : primary.up
+                        ? speed
+                          ? 'Seguí los sobres azules. Cortá el enlace principal para ver el desvío.'
+                          : 'Pulsá Ver tráfico y cortá el enlace principal para seguir los sobres por el respaldo.'
+                        : step.totals.unmet
+                          ? 'El tráfico tomó el respaldo. Compará las mejoras para recuperar la capacidad que falta.'
+                          : 'El enlace principal sigue caído. La red cubre la demanda actual.'
                     : nodes.length < 2
                       ? 'Elegí un cliente y un servidor en la bandeja. Tocá el mapa para colocar cada uno.'
                       : !step.links.length
@@ -228,12 +244,18 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
                   Abrir red de oficina
                 </button>
               )}
-              {step.links.length > 0 && <a href="#monitor">Diagnóstico en vivo</a>}
+
               <button onClick={demo} title="Abre la demo Hora pico">
                 <Radar size={18} />
-                {lab.model === null ? 'Probar pronóstico' : 'Probar IA'} · Demo de 6 s
+                {lab.model === null ? 'Probar pronóstico' : 'Probar IA'} · 6 s
               </button>
-              {step.links.length > 0 && <a href="#pronostico">Ver pronóstico de mi red</a>}
+
+              {step.links.length > 0 && (
+                <a href="#monitor">
+                  <Activity size={16} />
+                  Diagnóstico en vivo
+                </a>
+              )}
             </div>
           </div>
           <div className="experiment">
@@ -253,61 +275,17 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
                 {primary.up ? (
                   <>
                     <Scissors />
-                    Cortar enlace principal
+                    Cortar {cableName}
                   </>
                 ) : (
                   <>
                     <PlugZap />
-                    Restaurar enlace principal
+                    Restaurar {cableName}
                   </>
                 )}
               </button>
             )}
           </div>
-        </div>
-        <div className="tools">
-          <button onClick={() => edit({ key: 'nodes', id: nodes[0]?.id })}>
-            <Settings2 />
-            Equipos
-          </button>
-          <button onClick={() => edit({ key: 'links' })}>
-            <Cable />
-            Conectar
-          </button>
-          <button onClick={() => edit({ key: 'flows' })}>
-            <Activity />
-            Demandas
-          </button>
-          <button disabled={!lab.canUndo} onClick={lab.revert}>
-            <Undo2 />
-            Deshacer
-          </button>
-          <small role="status">{speed ? 'En marcha' : lab.storage}</small>
-          <input
-            ref={input}
-            hidden
-            type="file"
-            accept=".json,application/json"
-            aria-label="Archivo JSON"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (file) void open(file)
-            }}
-          />
-          <button
-            onClick={() => {
-              command(0)
-              input.current?.click()
-            }}
-          >
-            <Upload />
-            Importar
-          </button>
-          <button onClick={() => download(scenario)}>
-            <Download />
-            Exportar
-          </button>
         </div>
         {lab.storage === 'Solo en memoria' && (
           <p role="alert">
@@ -321,52 +299,90 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
         )}
         {rush && forecast}
         <div className="grid">
-          <section className="card map">
-            <div className="map-head">
-              <h2>
-                <Workflow />
-                Topología de red{nodes.length >= 7 && ' · Mbps'}
-              </h2>
-              <span>{speed ? 'En marcha' : 'En pausa'}</span>
-            </div>
-            <div className="canvas">
-              <Topology
-                key={scenario.id}
-                issues={diagnosis.issues}
-                scenario={{ ...scenario, nodes }}
-                base={scenario}
-                change={change}
-                error={setError}
-                pause={() => command(0)}
-                time={step.t}
-                links={step.links}
-                path={step.flows.flatMap((f) => f.path)}
-                selected={selected}
-                inspect={inspect}
-                paused={!speed}
-                edit={edit}
-                move={(id, x, y) =>
-                  change({
-                    ...scenario,
-                    nodes: scenario.nodes.map((n) => (n.id === id ? { ...n, x, y } : n)),
-                  })
-                }
-              />
-            </div>
-            <div className="legend">
-              <span>Ruta activa</span>
-              <span>En reserva</span>
-              <span>Saturado</span>
-              {diagnosis.issues.some((i) => i.kind === 'risk' || i.kind === 'reference') && (
-                <span className="risk-key">Riesgo previsto</span>
-              )}
-              <span>Caído</span>
-            </div>
-          </section>
+          <TrafficMap
+            tools={
+              <div className="tools">
+                <button onClick={() => edit({ key: 'nodes', id: nodes[0]?.id })}>
+                  <Settings2 />
+                  Equipos
+                </button>
+                <button onClick={() => edit({ key: 'links' })}>
+                  <Cable />
+                  Conectar
+                </button>
+                <button onClick={() => edit({ key: 'flows' })}>
+                  <Activity />
+                  Demandas
+                </button>
+                <button disabled={!lab.canUndo} onClick={lab.revert}>
+                  <Undo2 />
+                  Deshacer
+                </button>
+                <small role="status">{speed ? 'En marcha' : lab.storage}</small>
+                <input
+                  ref={input}
+                  hidden
+                  type="file"
+                  accept=".json,application/json"
+                  aria-label="Archivo JSON"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    e.target.value = ''
+                    if (file) void open(file)
+                  }}
+                />
+                <button
+                  onClick={() => {
+                    command(0)
+                    input.current?.click()
+                  }}
+                >
+                  <Upload />
+                  Importar
+                </button>
+                <button onClick={() => download(scenario)}>
+                  <Download />
+                  Exportar
+                </button>
+              </div>
+            }
+            change={lab.reroute}
+            name={name}
+            speed={speed}
+            dense={nodes.length >= 7}
+            time={step.t}
+            active={step.totals.delivered > 0}
+            toggle={() => command(speed ? 0 : lab.rate)}
+            risk={diagnosis.issues.some((i) => i.kind === 'risk' || i.kind === 'reference')}
+          >
+            <Topology
+              key={scenario.id}
+              issues={diagnosis.issues}
+              scenario={{ ...scenario, nodes }}
+              base={scenario}
+              change={change}
+              error={setError}
+              pause={() => command(0)}
+              time={step.t}
+              links={step.links}
+              path={step.flows.flatMap((f) => f.path)}
+              selected={selected}
+              inspect={inspect}
+              paused={!speed}
+              edit={edit}
+              move={(id, x, y) =>
+                change({
+                  ...scenario,
+                  nodes: scenario.nodes.map((n) => (n.id === id ? { ...n, x, y } : n)),
+                })
+              }
+            />
+          </TrafficMap>
           <div className="side-panel">
             {step.links.length > 0 && (
               <Monitor
                 diagnosis={diagnosis}
+                rerouted={!!lab.reroute}
                 step={step}
                 name={name}
                 model={!!lab.model}
@@ -378,7 +394,6 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
                   lab.setRate(5)
                   command(5, scenario, step.t, stop)
                 }}
-                pause={() => command(0)}
               />
             )}
             <FlowSummary playing={!!speed} snapshot={step} name={name} inspect={inspect} />

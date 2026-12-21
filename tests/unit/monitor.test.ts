@@ -52,3 +52,15 @@ test('evalúa ambos sentidos de una red propia e invalida la predicción si camb
     ),
   ).toBe(true)
 })
+
+test('tras el corte separa la saturación observada del pronóstico nuevo', () => {
+  const base = record(office, { id: 'ra', kind: 'linkState', up: false, t: 25 })
+  const now = run(base, 25)
+  expect(now.issues.some((i) => i.kind === 'overload' && i.id === 'ab')).toBe(true)
+  expect(now.samples).toBe(1)
+  const ready = run(base, 44)
+  expect(ready.samples).toBe(20)
+  expect(ready.highest?.id).toBe('ab')
+  expect(ready.highest?.score).toBeGreaterThan(0.9)
+  expect(run(base, 44, null).highest).toBeUndefined()
+})

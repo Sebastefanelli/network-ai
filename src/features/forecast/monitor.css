@@ -186,3 +186,46 @@
 .dense.compact .wire-label.over {
   margin-top: 8px;
 }
+.live-forecast {
+  border-radius: 12px;
+  margin: 12px 0;
+  padding: 13px 15px;
+  color: light-dark(#5233a1, #d6c7ff);
+  background: light-dark(#f4f1ff, #2b264a);
+  font-size: 14px;
+}
+.live-forecast b,
+.live-forecast a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.live-forecast p {
+  color: inherit;
+  margin: 8px 0;
+}
+.live-forecast a {
+  margin-top: 8px;
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.live-forecast strong {
+  font-size: 18px;
+}
+.live-forecast progress {
+  width: 100%;
+  accent-color: light-dark(#6045c4, #bca5ff);
+  display: block;
+  height: 9px;
+}
+.live-forecast small {
+  font-size: 13px;
+}
+.readings .finding.down p {
+  display: none;
+}
+.monitor .readings .detail {
+  min-height: 26px;
+  font-size: 13px;
+}

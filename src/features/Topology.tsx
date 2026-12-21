@@ -1,3 +1,4 @@
+import { Packets, cablePath } from './traffic/Packets'
 import type { Issue } from '../ml/monitor'
 import { badges } from './forecast/Monitor'
 import { Palette, SymbolDevice, dragType, type Tool, type Kind } from './Palette'
@@ -25,6 +26,8 @@ import { number, status } from './status'
 type Device = Node<{ node: Scenario['nodes'][number]; active: boolean }>
 type Wire = Edge<{
   issue?: Issue
+  size: number
+  branch: boolean
   dense: boolean
   link: LinkResult
   inspect: () => void
@@ -45,7 +48,7 @@ function DeviceView({ data: { node, active } }: NodeProps<Device>) {
   )
 }
 function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: EdgeProps<Wire>) {
-  const { issue, dense, link, inspect, selected } = data!
+  const { size, issue, dense, link, inspect, selected } = data!
   const active = link.forward.demand + link.reverse.demand > 0
   const tone =
     issue?.kind === 'risk' || issue?.kind === 'reference'
@@ -58,28 +61,24 @@ function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: 
             ? 'over'
             : 'live'
   const mid = (x + u) / 2
-  const path = 'M' + x + ',' + y + ' C' + mid + ',' + y + ' ' + mid + ',' + v + ' ' + u + ',' + v
+  const path = cablePath(x, y, u, v, size)
   return (
     <>
       <BaseEdge id={id} path={path} className={'wire ' + tone} />
-      {link.forward.demand > 0 && (
-        <path
-          className={'arrow ' + tone}
-          d="M-4 -5 L2 0 L-4 5"
-          transform={`translate(${u - 17} ${v + (y - v) * 0.015}) rotate(${v > y ? 14 : -14})`}
-        />
-      )}
-      {link.reverse.demand > 0 && (
-        <path
-          className={'arrow ' + tone}
-          d="M-4 -5 L2 0 L-4 5"
-          transform={`translate(${x + 17} ${y + (v - y) * 0.015}) rotate(180)`}
-        />
-      )}
+      <Packets
+        path={path}
+        link={link}
+        tone={tone}
+        short={dense || size < 70 || Math.hypot(x - u, y - v) < 180}
+      />
       <EdgeLabelRenderer>
         <button
           className={'wire-label nodrag nopan ' + tone + (selected ? ' selected' : '')}
-          onClick={inspect}
+          onClick={(event) => {
+            event.stopPropagation()
+            inspect()
+          }}
+          data-branch={data!.branch || undefined}
           data-side={link.a === 'a' ? 'left' : 'right'}
           data-row={link.a === 'b' || link.b === 'b' ? 'top' : 'bottom'}
           aria-haspopup="dialog"
@@ -274,6 +273,8 @@ export function Topology({
     target: link.b,
     type: 'wire',
     data: {
+      branch: scenario.id === 'branch-backup' && nodes.length === 4,
+      size,
       issue: alerts.get(link.id),
       dense,
       link,

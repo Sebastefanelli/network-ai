@@ -1,3 +1,4 @@
+import { routeChange, type RouteChange } from '../engine/traffic'
 import { advanceForecast, type Forecast } from '../ml/forecast'
 import { loadModel, type Model } from '../ml/model'
 import { useEffect, useRef, useState } from 'react'
@@ -6,7 +7,7 @@ import { parseScenario, type Scenario } from '../domain/scenario'
 import { load, save, type Session } from '../domain/storage'
 import { appendStep, type Command, type Reply, type Speed } from '../worker/clock'
 
-type State = { scenario: Scenario; history: Snapshot[]; forecast: Forecast }
+type State = { reroute?: RouteChange; scenario: Scenario; history: Snapshot[]; forecast: Forecast }
 function initial({ scenario, t }: Session): State {
   const step = simulate(scenario, t)
   return { scenario, history: [step], forecast: advanceForecast(new Map(), step, null) }
@@ -26,6 +27,8 @@ export function useLab(example: Scenario) {
   const [error, setError] = useState('')
   const worker = useRef<Worker | null>(null)
   const run = useRef(0)
+  const end = useRef<number | undefined>(undefined)
+  const inspected = useRef<{ speed: Speed; stopAt?: number }>({ speed: 0 })
   const { scenario, history } = state
   const step = history[history.length - 1]
   useEffect(() => {
@@ -39,6 +42,7 @@ export function useLab(example: Scenario) {
           ? old
           : {
               ...old,
+              reroute: routeChange(old.history.at(-1)!, data.step) ?? old.reroute,
               history: appendStep(old.history, data, run.current),
               forecast: advanceForecast(old.forecast, data.step, current),
             },
@@ -79,25 +83,39 @@ export function useLab(example: Scenario) {
   }, [scenario, step.t, ready, unavailable])
 
   function command(speed: Speed, next = scenario, t = step.t, stopAt?: number) {
+    end.current = stopAt
     const message: Command = { run: ++run.current, scenario: next, t, speed, stopAt }
     worker.current?.postMessage(message)
     setSpeed(speed)
   }
-  function replace(next: State) {
-    command(0, next.scenario, next.history.at(-1)!.t)
+  function pauseForInspection() {
+    inspected.current = { speed, stopAt: end.current }
+    if (speed) command(0)
+  }
+  function replace(next: State, playback?: { speed: Speed; stopAt?: number }) {
+    command(playback?.speed ?? 0, next.scenario, next.history.at(-1)!.t, playback?.stopAt)
     setState(next)
     setError('')
   }
-  function change(candidate: Scenario, reset = false) {
+  function change(
+    candidate: Scenario,
+    reset = false,
+    playback?: { speed: Speed; stopAt?: number },
+  ) {
     const next = parseScenario(JSON.stringify(candidate))
     setUndo((old) => [...old.slice(-9), state])
     if (reset) return replace(initial({ scenario: next, t: 0 }))
     const updated = simulate(next, step.t)
-    replace({
+    const changed: State = {
+      reroute: routeChange(step, updated) ?? state.reroute,
       scenario: next,
       history: [...history.slice(0, -1), updated],
       forecast: advanceForecast(state.forecast, updated, artifact.current),
-    })
+    }
+    replace(changed, playback)
+  }
+  function switchLink(candidate: Scenario, fromInspector: boolean) {
+    change(candidate, false, fromInspector ? inspected.current : { speed, stopAt: end.current })
   }
   function revert() {
     const last = undo.at(-1)
@@ -121,6 +139,7 @@ export function useLab(example: Scenario) {
     history,
     model,
     forecast: state.forecast,
+    reroute: state.reroute,
     storage: unavailable
       ? 'Solo en memoria'
       : saved?.scenario === scenario && saved.t === step.t
@@ -132,6 +151,8 @@ export function useLab(example: Scenario) {
     speed,
     command,
     change,
+    pauseForInspection,
+    switchLink,
     canUndo: !!undo.length,
     revert,
     replay,

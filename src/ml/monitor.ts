@@ -14,6 +14,9 @@ const priority = { overload: 0, down: 1, risk: 2, reference: 3 }
 // Sólo observaciones y pronósticos del paso actual. No consulta perfiles futuros.
 export function diagnose(step: Snapshot, forecast: Forecast) {
   const issues: Issue[] = []
+  let samples: number = WINDOW
+  let highest:
+    { id: string; direction: 'forward' | 'reverse'; score: number; alert: boolean } | undefined
   let monitored = 0,
     ready = 0
   for (const link of step.links) {
@@ -27,6 +30,7 @@ export function diagnose(step: Snapshot, forecast: Forecast) {
       if (load === null || load === 0) continue
       monitored++
       const track = forecast.get(JSON.stringify([id, direction]))
+      samples = Math.min(samples, track?.points.length ?? 0)
       const latest = track?.records.at(-1)
       const prediction =
         track?.points.length === WINDOW &&
@@ -36,6 +40,13 @@ export function diagnose(step: Snapshot, forecast: Forecast) {
           ? latest
           : null
       if (prediction) ready++
+      if (
+        prediction &&
+        prediction.score !== null &&
+        (!highest || prediction.score > highest.score)
+      ) {
+        highest = { id, direction, score: prediction.score, alert: prediction.logistic === true }
+      }
       const kind =
         load >= 1
           ? 'overload'
@@ -48,6 +59,6 @@ export function diagnose(step: Snapshot, forecast: Forecast) {
     }
   }
   issues.sort((a, b) => priority[a.kind] - priority[b.kind] || (b.load ?? 0) - (a.load ?? 0))
-  return { issues, monitored, ready }
+  return { issues, monitored, ready, samples: monitored ? samples : 0, highest }
 }
 export type Diagnosis = ReturnType<typeof diagnose>
