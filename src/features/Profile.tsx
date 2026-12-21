@@ -7,6 +7,20 @@ export function Profile({ initial }: { initial: Flow['profile'] }) {
     <fieldset>
       <legend>Perfil de demanda</legend>
       <p>El valor se mantiene hasta el siguiente cambio.</p>
+      {points.length === 1 && (
+        <button
+          type="button"
+          onClick={() =>
+            setPoints([
+              { t: 0, mbps: 60 },
+              { t: 15, mbps: 95 },
+              { t: 25, mbps: 120 },
+            ])
+          }
+        >
+          Usar pico de ejemplo · 60 → 95 → 120 Mbps
+        </button>
+      )}
       {points.map(({ t, mbps }, i) => (
         <div className="fields" key={i}>
           <label>

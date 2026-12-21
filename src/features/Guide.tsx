@@ -3,6 +3,12 @@ import { Dialog } from './Dialog'
 export function Guide({ close }: { close: () => void }) {
   return (
     <Dialog title="Guía del laboratorio" className="guide" close={close}>
+      <h3>Probar una red con tráfico</h3>
+      <p>
+        Elegí Abrir red de oficina y después Simular mi red. A los 20 s, tocá Riesgo IA para ver qué
+        envíos comparten el cable. Cerrá sin aplicar, avanzá 10 s y elegí Ver soluciones. Compará
+        los Mbps que llegarían con cada cambio.
+      </p>
       <h3>Probar una falla</h3>
       <p>
         En Escenarios, elegí Sucursal con respaldo. Cortá el enlace principal para ver cómo la
@@ -13,7 +19,8 @@ export function Guide({ close }: { close: () => void }) {
       <p>
         En Escenarios elegí Nueva red vacía. Arrastrá un cliente y un servidor al mapa, o elegí cada
         uno y tocá dónde colocarlo. Pulsá Cable y tocá los dos equipos. Guardá el enlace y abrí
-        Demandas para definir cuánto tráfico enviar.
+        Demandas para definir cuánto tráfico enviar. En un enlace de 100 Mbps usá el pico de
+        ejemplo. Simular mi red avanza el reloj sin cambiar tus equipos.
       </p>
       <h3>Repetir la prueba</h3>
       <p>

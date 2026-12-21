@@ -10,12 +10,13 @@ import { Report } from './Report'
 import './forecast.css'
 
 type Props = {
+  priority?: string
   step: Snapshot
   forecast: Forecast
   model: Model | null | undefined
   name: (id: string) => string
 }
-export function ForecastPanel({ step, forecast, model, name }: Props) {
+export function ForecastPanel({ priority, step, forecast, model, name }: Props) {
   const [selection, setSelection] = useState<string>()
   const [choice, setChoice] = useState<Method>()
   const directions = step.links.flatMap((link) =>
@@ -32,6 +33,7 @@ export function ForecastPanel({ step, forecast, model, name }: Props) {
   )
   const selected =
     directions.find((d) => d.key === selection) ??
+    directions.find((d) => d.key === priority) ??
     directions.find((d) => d.metrics.demand > 0) ??
     directions.find((d) => d.link.up) ??
     directions[0]

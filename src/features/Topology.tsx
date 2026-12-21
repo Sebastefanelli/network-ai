@@ -1,3 +1,5 @@
+import type { Issue } from '../ml/monitor'
+import { badges } from './forecast/Monitor'
 import { Palette, SymbolDevice, dragType, type Tool, type Kind } from './Palette'
 import { devices, type Selection } from './Editor'
 import { newId } from '../domain/edit'
@@ -21,7 +23,13 @@ import type { LinkResult } from '../engine/simulate'
 import { number, status } from './status'
 
 type Device = Node<{ node: Scenario['nodes'][number]; active: boolean }>
-type Wire = Edge<{ link: LinkResult; inspect: () => void; selected: boolean }>
+type Wire = Edge<{
+  issue?: Issue
+  dense: boolean
+  link: LinkResult
+  inspect: () => void
+  selected: boolean
+}>
 
 function DeviceView({ data: { node, active } }: NodeProps<Device>) {
   return (
@@ -37,15 +45,18 @@ function DeviceView({ data: { node, active } }: NodeProps<Device>) {
   )
 }
 function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: EdgeProps<Wire>) {
-  const { link, inspect, selected } = data!
+  const { issue, dense, link, inspect, selected } = data!
   const active = link.forward.demand + link.reverse.demand > 0
-  const tone = !link.up
-    ? 'broken'
-    : !active
-      ? 'idle'
-      : Math.max(link.forward.load ?? 0, link.reverse.load ?? 0) >= 1
-        ? 'over'
-        : 'live'
+  const tone =
+    issue?.kind === 'risk' || issue?.kind === 'reference'
+      ? issue.kind
+      : !link.up
+        ? 'broken'
+        : !active
+          ? 'idle'
+          : Math.max(link.forward.load ?? 0, link.reverse.load ?? 0) >= 1
+            ? 'over'
+            : 'live'
   const mid = (x + u) / 2
   const path = 'M' + x + ',' + y + ' C' + mid + ',' + y + ' ' + mid + ',' + v + ' ' + u + ',' + v
   return (
@@ -80,6 +91,17 @@ function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: 
               <Unplug size={15} />
               Caído
             </>
+          ) : issue ? (
+            <>
+              <strong className="signal">{badges[issue.kind]}</strong>
+              <span>{Math.round((issue.kind === 'risk' ? issue.score : issue.load)! * 100)} %</span>
+            </>
+          ) : dense ? (
+            <span>
+              {number(link.capacityMbps)}
+              <span className="wire-unit"> Mbps</span>
+              <span className="sr-only"> · {number(link.delayMs)} ms</span>
+            </span>
           ) : (
             <>
               <span>{number(link.capacityMbps)} Mbps</span>
@@ -99,6 +121,7 @@ const fit = { padding: 0.25, maxZoom: 1.25 }
 type Diagram = ReactFlowInstance<Device, Wire>
 export function Topology({
   scenario,
+  issues,
   links,
   path,
   selected,
@@ -113,6 +136,7 @@ export function Topology({
   time,
 }: {
   scenario: Scenario
+  issues: Issue[]
   links: LinkResult[]
   path: string[]
   selected: string | null
@@ -242,12 +266,20 @@ export function Topology({
     ],
     data: { node, active: path.includes(node.id) },
   }))
+  const dense = nodes.length >= 7
+  const alerts = new Map([...issues].reverse().map((issue) => [issue.id, issue]))
   const edges: Wire[] = links.map((link) => ({
     id: link.id,
     source: link.a,
     target: link.b,
     type: 'wire',
-    data: { link, inspect: () => inspect(link.id), selected: selected === link.id },
+    data: {
+      issue: alerts.get(link.id),
+      dense,
+      link,
+      inspect: () => inspect(link.id),
+      selected: selected === link.id,
+    },
   }))
   return (
     <>
@@ -273,6 +305,7 @@ export function Topology({
         ref={container}
         className={
           'diagram' +
+          (dense ? ' dense' : '') +
           (compact ? ' compact' : '') +
           (tool === 'cable' ? ' wiring' : tool ? ' placing' : '')
         }

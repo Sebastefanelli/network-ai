@@ -43,6 +43,7 @@ test('N-10 recarga todos los escenarios y ejecuta ambos workers sin salir de la 
   page.on('worker', (w) => workers.push(w.url()))
   await page.goto('./')
   for (const [id, name, count] of [
+    ['office', 'Red de oficina', 8],
     ['peak', 'Hora pico', 1],
     ['empty', 'Mi red', 0],
     ['demo', 'Sucursal con respaldo', 4],

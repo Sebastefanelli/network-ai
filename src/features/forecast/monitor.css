@@ -1,0 +1,188 @@
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.side-panel .summary {
+  flex: 1;
+}
+.monitor {
+  padding: 18px 20px;
+  overflow-wrap: anywhere;
+}
+.monitor h2 svg,
+.monitor .detail,
+.finding.risk b,
+.finding.reference b {
+  color: light-dark(#5935ab, #cfbcff);
+}
+.monitor h2 small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.readings {
+  max-height: 260px;
+  overflow: auto;
+  margin: 10px 0 14px;
+  font-size: 14px;
+}
+.readings > div + div {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.finding p {
+  margin: 4px 0;
+}
+.finding.overload b {
+  color: light-dark(#9b4400, #ffbd6b);
+}
+.finding.down b {
+  color: light-dark(#ac2335, #ff91a0);
+}
+.monitor .coverage {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.monitor .detail {
+  min-height: 32px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.monitor-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.monitor-actions button {
+  padding: 10px;
+  min-height: 42px;
+  font-size: 14px;
+  flex: auto;
+}
+.inspector .finding {
+  font-size: 14px;
+  margin-top: 12px;
+}
+.inspector .trial {
+  background: light-dark(#f1edff, #322957);
+  padding: 12px;
+  border-radius: 8px;
+  margin: 10px 0;
+  font-size: 14px;
+}
+.inspector .trial button {
+  margin-top: 8px;
+  color: light-dark(#5029a3, #dbcdff);
+}
+.wire.risk,
+.wire.reference,
+.wire-label.risk,
+.wire-label.reference,
+.arrow.risk,
+.arrow.reference {
+  --tone: light-dark(#713ac0, #d1aaff);
+}
+.react-flow__edge-path.wire.risk,
+.react-flow__edge-path.wire.reference {
+  stroke-width: 6;
+}
+.wire-label.risk,
+.wire-label.reference {
+  border: 2px solid var(--tone);
+}
+.wire-label .signal {
+  font-size: 13px;
+}
+.diagram.dense {
+  min-height: 535px;
+}
+.dense .device span {
+  white-space: normal;
+  text-align: center;
+  width: 128px;
+  right: auto;
+}
+.dense .wire-label {
+  margin: 0;
+  padding: 6px;
+  font-size: 13px;
+}
+.dense.compact .device span {
+  width: 70px;
+  font-size: 16px;
+  right: auto;
+}
+.dense.compact .wire-label {
+  margin: 0;
+  font-size: 16px;
+}
+.dense.compact .wire-label .signal {
+  font-size: 14px;
+}
+.dense.compact {
+  min-height: 580px;
+}
+@container (max-width:550px) {
+  .monitor {
+    padding: 14px;
+  }
+  .monitor .detail {
+    min-height: 40px;
+  }
+}
+
+.dense.compact .wire-unit {
+  display: none;
+}
+.dense.compact .wire-label.risk,
+.dense.compact .wire-label.reference {
+  transform-origin: center;
+  gap: 0;
+  padding: 4px;
+}
+.dense.compact .wire-label[data-row='top'] {
+  margin-top: -7px;
+}
+.dense.compact .device.server span {
+  width: 70px;
+}
+.dense:not(.compact) .wire-label {
+  font-size: 16px;
+}
+.dense:not(.compact) .device span {
+  font-size: 18px;
+  width: 160px;
+}
+.dense:not(.compact) .signal {
+  font-size: 16px;
+}
+.dense .wire-label.risk,
+.dense .wire-label.over,
+.dense .wire-label.reference {
+  flex-direction: column;
+  gap: 1px;
+}
+.legend .risk-key:before {
+  border-top: 3px solid light-dark(#713ac0, #d1aaff);
+}
+.map .legend {
+  flex-wrap: wrap;
+}
+.inspector .contributors {
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.dense.compact .wire-label {
+  padding-inline: 4px;
+}
+.dense.compact .wire-label.risk,
+.dense.compact .wire-label.reference,
+.dense.compact .wire-label.over {
+  margin-top: 8px;
+}

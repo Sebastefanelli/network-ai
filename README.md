@@ -4,6 +4,32 @@
 
 Laboratorio interactivo en español para explorar qué ocurre cuando falla una ruta. El visitante puede usar la demo sin cuenta ni instalación. El navegador procesa una red ficticia. Todos los recursos de la aplicación se sirven desde el sitio.
 
+## Probar la red de oficina
+
+La pregunta de esta prueba es si los usuarios internos y las visitas desde Internet pueden acceder al servidor web al mismo tiempo. Elegí **Abrir red de oficina**. **Diagnóstico en vivo** lleva al monitor junto al mapa o debajo en el celular.
+
+1. Pulsá **Simular mi red · 20 s**. A los 20 s, las visitas externas piden 20 Mbps y las internas 75 Mbps. Tocá **Riesgo IA** entre Router principal y Switch A. La carga actual es 95 % y la probabilidad estimada de saturación para los próximos 10 s es 56,22 %. Podés probar una ampliación preventiva en el inspector.
+2. Para comprobar la predicción, cerrá sin aplicar. Pulsá **Simular 10 s más**. A los 25 s el enlace recibe 120 Mbps y admite 100. Al terminar se entregan 155 de 175 Mbps en la red. El registro del pronóstico permite contrastar el aviso de los 20 s.
+3. Elegí **Ver soluciones** y revisá la ampliación a 200 Mbps. Al pulsar **Aplicar** la entrega sube a 175 Mbps. Podés deshacer el cambio.
+4. Para probar el respaldo, reiniciá y cortá el enlace del router a Switch A. El tráfico web pasa por Switch B y el cable entre switches. Revisá la ruta en la tabla de flujos.
+
+### Construirla a mano
+
+En **Escenarios → Nueva red vacía**, usá dos clientes para representar Internet y Usuarios, un router, dos switches y tres servidores. Tocá cada equipo para cambiarle el nombre. **Cable** une dos equipos. Estas capacidades y retardos son supuestos editables. Los cables son bidireccionales, con capacidad independiente en cada sentido.
+
+| Cable | Capacidad | Retardo de ida |
+|---|---:|---:|
+| Internet ↔ Router principal | 200 Mbps | 10 ms |
+| Router principal ↔ Switch A | 100 Mbps | 2 ms |
+| Router principal ↔ Switch B | 200 Mbps | 2 ms |
+| Switch A ↔ Switch B | 80 Mbps | 8 ms |
+| Switch A ↔ Servidor web y Switch A ↔ Base de datos | 200 Mbps cada uno | 1 ms |
+| Switch B ↔ Usuarios y Switch B ↔ Servidor de archivos | 200 Mbps cada uno | 1 ms |
+
+En **Demandas** agregá Internet → Servidor web a 20 Mbps, Servidor web → Base de datos a 25 Mbps y Usuarios → Servidor de archivos a 30 Mbps. Para Usuarios → Servidor web ingresá 40 Mbps en 0 s y usá **Agregar punto** para pasar a 75 Mbps en 15 s y 100 Mbps en 25 s. El respaldo demora 8 ms frente a los 4 ms por el router, por eso queda inicialmente libre.
+
+Para una red más simple, uní dos equipos con 100 Mbps y elegí **Usar pico de ejemplo** al crear la demanda. El monitor sigue los dos sentidos de cada enlace cada segundo simulado. El color violeta indica riesgo estimado o aviso por umbral, el naranja indica saturación observada y el rojo indica una caída. La IA estima congestión con datos sintéticos. Las soluciones se calculan con el simulador en copias. No se inspeccionan dispositivos reales.
+
 ## Primeros pasos
 
 - **Probar IA · 6 s** abre Hora pico y reproduce 30 segundos simulados a 5×. El panel compara la predicción del segundo 20 con lo que ocurrió. Cambiá a **Referencia por umbral** para contrastar métodos. **Deshacer** recupera la red anterior.
@@ -94,7 +120,7 @@ La [vista previa](http://127.0.0.1:4173/network-ai/) requiere un servidor HTTP. 
 
 ### Verificar la entrega · N-10
 
-Playwright prueba Chromium a 390 y 1440 px. El [recorrido de la demo](tests/e2e/demo.spec.ts) comprueba recarga, corte, inspección y recuperación. Las [pruebas de entrega](tests/e2e/delivery.spec.ts) recargan los tres escenarios, comprueban que los recursos y los dos workers se sirvan desde la subruta y excluyen los datos de entrenamiento de `dist/`.
+Playwright prueba Chromium a 390 y 1440 px. El [recorrido de la demo](tests/e2e/demo.spec.ts) comprueba recarga, corte, inspección y recuperación. Las [pruebas de entrega](tests/e2e/delivery.spec.ts) recargan los cuatro escenarios, comprueban que los recursos y los dos workers se sirvan desde la subruta y excluyen los datos de entrenamiento de `dist/`.
 
 Las [pruebas de accesibilidad](tests/e2e/accessibility.spec.ts) incluyen axe, teclado, foco, movimiento reducido, un ancho de 320 px y ampliación al 200 % mediante CSS. Estas comprobaciones tienen alcance limitado. Queda pendiente probar con lectores de pantalla y dispositivos físicos.
 

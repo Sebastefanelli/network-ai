@@ -1,3 +1,8 @@
+import { Finding } from './forecast/Monitor'
+import { CapacityTrial } from './forecast/CapacityTrial'
+import type { Issue } from '../ml/monitor'
+import type { Snapshot } from '../engine/simulate'
+import type { Scenario, NetworkEvent } from '../domain/scenario'
 import { Dialog } from './Dialog'
 import { Cable, ChevronRight } from 'lucide-react'
 import type { LinkResult } from '../engine/simulate'
@@ -78,19 +83,66 @@ export function Inspector({
   toggle,
   edit,
   blocked,
+  issues,
+  base,
+  step,
+  apply,
+  compare,
 }: {
+  issues: Issue[]
+  base: Scenario
+  step: Snapshot
+  apply: (event: NetworkEvent) => void
+  compare: () => void
   link: LinkResult
   close: () => void
   toggle: () => void
   edit: () => void
   blocked: boolean
 } & Props) {
+  const direction = issues[0]?.direction
+  const [from, to] = direction === 'reverse' ? [link.b, link.a] : [link.a, link.b]
+  const contributors = step.flows.filter(
+    (flow) => flow.demand > 0 && flow.path.some((id, i) => id === from && flow.path[i + 1] === to),
+  )
   return (
     <Dialog className="inspector" title={'Enlace ' + link.id} close={close}>
       <Status link={link} />
       <p>
         {link.capacityMbps} Mbps por sentido · {link.delayMs} ms de ida
       </p>
+      {issues.map((issue) => (
+        <Finding key={issue.direction} issue={issue} link={link} name={name} />
+      ))}
+      {contributors.length > 0 && direction && (
+        <>
+          <b>
+            Tráfico de {name(from)} a {name(to)}
+          </b>
+          <ul className="contributors">
+            {contributors.map((f) => (
+              <li key={f.id}>
+                {name(f.path[0])} → {name(f.path.at(-1)!)} · {number(f.demand)} Mbps
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {issues[0] && link.up && step.totals.unmet === 0 && (
+        <CapacityTrial
+          base={base}
+          step={step}
+          issue={issues[0]}
+          link={link}
+          name={name}
+          apply={apply}
+        />
+      )}
+      {issues.length > 0 && step.totals.unmet > 0 && (
+        <button className="reset" onClick={compare}>
+          Comparar soluciones
+        </button>
+      )}
       {[link.forward, link.reverse].map((d, i) => (
         <section key={i}>
           <h3>

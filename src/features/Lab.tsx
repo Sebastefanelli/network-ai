@@ -1,3 +1,6 @@
+import { office } from '../scenarios/office'
+import { diagnose } from '../ml/monitor'
+import { Monitor } from './forecast/Monitor'
 import { Theme } from './Theme'
 import { Guide } from './Guide'
 import { peak } from '../scenarios/peak'
@@ -32,6 +35,16 @@ import { Timeline } from './Timeline'
 import { Editor, type Selection } from './Editor'
 import { useLab } from './useLab'
 import './lab.css'
+
+function officeHint(t: number, unmet: number, alert: boolean) {
+  if (unmet > 0)
+    return 'Falta capacidad o una ruta. Pulsá Ver soluciones para probar cambios en una copia.'
+  if (t < 20)
+    return 'Internet y Usuarios comparten el camino al servidor web. Pulsá Simular mi red para ver si alcanza la capacidad.'
+  if (alert)
+    return 'Tocá la alerta del mapa para ver qué envíos comparten el cable. Avanzá 10 s para comprobar el pronóstico.'
+  return 'La red cubre la demanda actual. Probá cortar el cable del router a Switch A para ver cómo funciona el respaldo.'
+}
 
 export function Lab({ scenario: example }: { scenario: Scenario }) {
   const lab = useLab(example)
@@ -81,6 +94,16 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
     }
   }
   if (!lab.ready) return <p className="wrap">Abriendo laboratorio…</p>
+  const diagnosis = diagnose(step, lab.forecast)
+  function openOffice() {
+    command(0)
+    if (
+      confirm(
+        'Abrir la red de oficina con ocho equipos y tráfico de ejemplo. Podés volver con Deshacer. ¿Continuar?',
+      )
+    )
+      change(office, true)
+  }
   const rush = scenario.id === peak.id
   function demo() {
     if (
@@ -99,10 +122,12 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
       panel?.scrollIntoView({ block: 'start' })
     })
   }
+  const first = diagnosis.issues[0]
   const forecast = (
     <ForecastPanel
       key={scenario.id + ':' + demoId}
       step={step}
+      priority={first && JSON.stringify([first.id, first.direction])}
       forecast={lab.forecast}
       model={lab.model}
       name={name}
@@ -126,8 +151,9 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
             aria-label="Escenario"
             value=""
             onChange={(e) => {
-              command(0)
               const choice = e.target.value
+              if (choice === 'office') return openOffice()
+              command(0)
               if (
                 confirm(
                   'Abrir otro escenario reinicia el historial. Podés deshacer el cambio. ¿Continuar?',
@@ -148,6 +174,7 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
               Escenarios
             </option>
             <option value="demo">Sucursal con respaldo</option>
+            <option value="office">Red de oficina</option>
             <option value="peak">Hora pico</option>
             <option value="empty">Nueva red vacía</option>
           </select>
@@ -172,30 +199,39 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
           <div>
             <h1>{scenario.name}</h1>
             <p>
-              {rush
-                ? step.t >= 30
-                  ? 'Abrí el registro y compará la predicción de los 20 s con la carga que hubo a los 30 s.'
-                  : speed
-                    ? 'Mirá cómo sube la carga. La primera predicción aparece a los 19 s.'
-                    : 'Pulsá Reproducir. La primera predicción aparece a los 19 s.'
-                : primary
-                  ? primary.up
-                    ? 'Cortá el enlace principal y observá cómo cambia la ruta del tráfico.'
-                    : step.totals.unmet
-                      ? 'Compará las mejoras para recuperar el caudal sin perder la prueba actual.'
-                      : 'El enlace principal sigue caído. La red cubre la demanda actual.'
-                  : nodes.length < 2
-                    ? 'Elegí un cliente y un servidor en la bandeja. Tocá el mapa para colocar cada uno.'
-                    : !step.links.length
-                      ? 'Elegí Cable y tocá dos equipos para unirlos.'
-                      : !step.flows.length
-                        ? 'Abrí Demandas para enviar tráfico entre dos equipos.'
-                        : 'Tocá un equipo o enlace para inspeccionarlo.'}
+              {scenario.id === office.id
+                ? officeHint(step.t, step.totals.unmet, !!first)
+                : rush
+                  ? step.t >= 30
+                    ? 'Abrí el registro y compará la predicción de los 20 s con la carga que hubo a los 30 s.'
+                    : speed
+                      ? 'Mirá cómo sube la carga. La primera predicción aparece a los 19 s.'
+                      : 'Pulsá Reproducir. La primera predicción aparece a los 19 s.'
+                  : primary
+                    ? primary.up
+                      ? 'Cortá el enlace principal y observá cómo cambia la ruta del tráfico.'
+                      : step.totals.unmet
+                        ? 'Compará las mejoras para recuperar el caudal sin perder la prueba actual.'
+                        : 'El enlace principal sigue caído. La red cubre la demanda actual.'
+                    : nodes.length < 2
+                      ? 'Elegí un cliente y un servidor en la bandeja. Tocá el mapa para colocar cada uno.'
+                      : !step.links.length
+                        ? 'Elegí Cable y tocá dos equipos para unirlos.'
+                        : !step.flows.length
+                          ? 'Abrí Demandas para enviar tráfico entre dos equipos.'
+                          : 'Tocá un equipo o enlace para inspeccionarlo.'}
             </p>
             <div className="ai-entry">
-              <button onClick={demo}>
+              {scenario.id !== office.id && (
+                <button onClick={openOffice}>
+                  <Network size={18} />
+                  Abrir red de oficina
+                </button>
+              )}
+              {step.links.length > 0 && <a href="#monitor">Diagnóstico en vivo</a>}
+              <button onClick={demo} title="Abre la demo Hora pico">
                 <Radar size={18} />
-                {lab.model === null ? 'Probar pronóstico' : 'Probar IA'} · 6 s
+                {lab.model === null ? 'Probar pronóstico' : 'Probar IA'} · Demo de 6 s
               </button>
               {step.links.length > 0 && <a href="#pronostico">Ver pronóstico de mi red</a>}
             </div>
@@ -289,13 +325,14 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
             <div className="map-head">
               <h2>
                 <Workflow />
-                Topología de red
+                Topología de red{nodes.length >= 7 && ' · Mbps'}
               </h2>
               <span>{speed ? 'En marcha' : 'En pausa'}</span>
             </div>
             <div className="canvas">
               <Topology
                 key={scenario.id}
+                issues={diagnosis.issues}
                 scenario={{ ...scenario, nodes }}
                 base={scenario}
                 change={change}
@@ -320,10 +357,32 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
               <span>Ruta activa</span>
               <span>En reserva</span>
               <span>Saturado</span>
+              {diagnosis.issues.some((i) => i.kind === 'risk' || i.kind === 'reference') && (
+                <span className="risk-key">Riesgo previsto</span>
+              )}
               <span>Caído</span>
             </div>
           </section>
-          <FlowSummary playing={!!speed} snapshot={step} name={name} inspect={inspect} />
+          <div className="side-panel">
+            {step.links.length > 0 && (
+              <Monitor
+                diagnosis={diagnosis}
+                step={step}
+                name={name}
+                model={!!lab.model}
+                playing={!!speed}
+                inspect={inspect}
+                compare={() => analyze('improvements')}
+                edit={() => edit({ key: 'flows' })}
+                run={(stop) => {
+                  lab.setRate(5)
+                  command(5, scenario, step.t, stop)
+                }}
+                pause={() => command(0)}
+              />
+            )}
+            <FlowSummary playing={!!speed} snapshot={step} name={name} inspect={inspect} />
+          </div>
         </div>
         {!rush && forecast}
         <Timeline history={lab.history} events={scenario.events} />
@@ -347,6 +406,17 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
         )}
         {current && (
           <Inspector
+            issues={diagnosis.issues.filter((issue) => issue.id === current.id)}
+            base={scenario}
+            step={step}
+            compare={() => {
+              select(null)
+              analyze('improvements')
+            }}
+            apply={(event) => {
+              change(record(scenario, event))
+              select(null)
+            }}
             link={current}
             name={name}
             close={() => select(null)}

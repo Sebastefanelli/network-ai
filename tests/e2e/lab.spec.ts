@@ -132,6 +132,7 @@ test('sin IndexedDB sigue en memoria y permite descargar', async ({ page }) => {
   expect((await exported(page)).events).toHaveLength(1)
 })
 test('arrastrar conserva el retardo y permite centrar el equipo', async ({ page }) => {
+  await page.locator('.device.client').scrollIntoViewIfNeeded()
   const box = (await page.locator('.device.client').boundingBox())!
   await page.mouse.move(box.x + 15, box.y + 15)
   await page.mouse.down()
