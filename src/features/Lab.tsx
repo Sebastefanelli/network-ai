@@ -1,0 +1,349 @@
+import { Guide } from './Guide'
+import { peak } from '../scenarios/peak'
+import { ForecastPanel } from './forecast/ForecastPanel'
+import type { View } from '../worker/analysis'
+import { Analysis } from './analysis/Analysis'
+import { Routes } from './Routes'
+import { useRef, useState } from 'react'
+import {
+  Network,
+  Scissors,
+  CircleHelp,
+  ChartNoAxesCombined,
+  PlugZap,
+  Workflow,
+  Download,
+  Upload,
+  Undo2,
+  Monitor,
+  Server,
+  Router,
+  Cable,
+  Activity,
+  Settings2,
+} from 'lucide-react'
+import type { Scenario } from '../domain/scenario'
+import { record, deviceState } from '../domain/edit'
+import { download, readFile } from '../domain/storage'
+import { Topology } from './Topology'
+import { FlowSummary } from './FlowSummary'
+import { Inspector, Links } from './Links'
+import { Controls } from './Controls'
+import { Timeline } from './Timeline'
+import { Editor, type Selection, devices } from './Editor'
+import { useLab } from './useLab'
+import './lab.css'
+
+export function Lab({ scenario: example }: { scenario: Scenario }) {
+  const lab = useLab(example)
+  const { scenario, step, speed, change, command, setError } = lab
+  const [selected, select] = useState<string | null>(null)
+  const [editor, setEditor] = useState<Selection>()
+  const [analysis, setAnalysis] = useState<View>()
+  function analyze(view: View) {
+    if (speed) command(0)
+    setAnalysis(view)
+  }
+  const [guide, showGuide] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const nodes = deviceState(scenario, step.t)
+  const down = new Set(nodes.filter((n) => !n.up).map((n) => n.id))
+  const current = step.links.find((l) => l.id === selected)
+  const primary = scenario.id === example.id ? step.links.find((l) => l.id === 'ab') : undefined
+  const name = (id: string) => scenario.nodes.find((n) => n.id === id)?.name ?? id
+  function inspect(id: string) {
+    if (speed) command(0)
+    select(id)
+  }
+  function edit(selection: Selection) {
+    if (speed) command(0)
+    select(null)
+    setEditor(selection)
+  }
+  function toggle(link: typeof primary) {
+    if (!link) return
+    try {
+      change(record(scenario, { kind: 'linkState', id: link.id, t: step.t, up: !link.up }))
+      select(null)
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+  async function open(file: File) {
+    setBusy(true)
+    try {
+      change(await readFile(file), true)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (!lab.ready) return <p className="wrap">Abriendo laboratorio…</p>
+  const rush = scenario.id === peak.id
+  const forecast = (
+    <ForecastPanel
+      key={scenario.id}
+      step={step}
+      forecast={lab.forecast}
+      model={lab.model}
+      name={name}
+    />
+  )
+  return (
+    <div inert={busy}>
+      <nav className="skip" aria-label="Accesos rápidos">
+        <a href="#laboratorio">Ir al laboratorio</a>
+        <a href="#resumen">Ir al resumen</a>
+        <a href="#enlaces">Ir a los enlaces</a>
+      </nav>
+      <header>
+        <div className="wrap">
+          <div className="brand">
+            <Network />
+            Network AI
+          </div>
+          <select
+            className="scenario"
+            aria-label="Escenario"
+            value=""
+            onChange={(e) => {
+              command(0)
+              const choice = e.target.value
+              if (
+                confirm(
+                  'Abrir otro escenario reinicia el historial. Podés deshacer el cambio. ¿Continuar?',
+                )
+              ) {
+                change(
+                  choice === 'empty'
+                    ? { ...example, id: 'custom', name: 'Mi red', nodes: [], links: [], flows: [] }
+                    : choice === 'peak'
+                      ? peak
+                      : example,
+                  true,
+                )
+              }
+            }}
+          >
+            <option value="" disabled>
+              Escenarios
+            </option>
+            <option value="demo">Sucursal con respaldo</option>
+            <option value="peak">Hora pico</option>
+            <option value="empty">Nueva red vacía</option>
+          </select>
+          <button
+            className="help"
+            aria-label="Guía del laboratorio"
+            title="Guía del laboratorio"
+            aria-haspopup="dialog"
+            onClick={() => {
+              if (speed) command(0)
+              showGuide(true)
+            }}
+          >
+            <CircleHelp size={21} />
+          </button>
+          <Controls lab={lab} />
+        </div>
+      </header>
+      <main className="wrap" tabIndex={-1} id="laboratorio">
+        <div className="intro">
+          <div>
+            <h1>{scenario.name}</h1>
+            <p>
+              {rush
+                ? 'Elegí 5× y pulsá Reproducir. A los 19 s aparece el primer pronóstico y a los 29 s podés comprobarlo.'
+                : primary
+                  ? primary.up
+                    ? 'Cortá el enlace principal y observá cómo cambia la ruta del tráfico.'
+                    : step.totals.unmet
+                      ? 'Compará las mejoras para recuperar el caudal sin perder la prueba actual.'
+                      : 'El enlace principal sigue caído. La red cubre la demanda actual.'
+                  : 'Elegí un equipo o enlace para inspeccionar la red.'}
+            </p>
+          </div>
+          <div className="experiment">
+            <button
+              className="reset analyze"
+              onClick={() => analyze(step.totals.unmet ? 'improvements' : 'paths')}
+            >
+              <ChartNoAxesCombined size={18} />
+              {step.totals.unmet ? 'Comparar mejora' : 'Analizar red'}
+            </button>
+            {primary && (
+              <button
+                className={'action ' + (primary.up ? 'cut' : '')}
+                disabled={down.has(primary.a) || down.has(primary.b)}
+                onClick={() => toggle(primary)}
+              >
+                {primary.up ? (
+                  <>
+                    <Scissors />
+                    Cortar enlace principal
+                  </>
+                ) : (
+                  <>
+                    <PlugZap />
+                    Restaurar enlace principal
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="tools">
+          <button onClick={() => edit({ key: 'nodes', id: nodes[0]?.id })}>
+            <Settings2 />
+            Equipos
+          </button>
+          <button onClick={() => edit({ key: 'links' })}>
+            <Cable />
+            Conectar
+          </button>
+          <button onClick={() => edit({ key: 'flows' })}>
+            <Activity />
+            Demandas
+          </button>
+          <button disabled={!lab.canUndo} onClick={lab.revert}>
+            <Undo2 />
+            Deshacer
+          </button>
+          <small role="status">{speed ? 'En marcha' : lab.storage}</small>
+          <input
+            ref={input}
+            hidden
+            type="file"
+            accept=".json,application/json"
+            aria-label="Archivo JSON"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) void open(file)
+            }}
+          />
+          <button
+            onClick={() => {
+              command(0)
+              input.current?.click()
+            }}
+          >
+            <Upload />
+            Importar
+          </button>
+          <button onClick={() => download(scenario)}>
+            <Download />
+            Exportar
+          </button>
+        </div>
+        {lab.storage === 'Solo en memoria' && (
+          <p role="alert">
+            El almacenamiento local no está disponible. Exportá el JSON para conservar tu trabajo.
+          </p>
+        )}
+        {lab.error && (
+          <p role="alert">
+            {lab.error} <button onClick={() => setError('')}>Cerrar</button>
+          </p>
+        )}
+        {rush && forecast}
+        <div className="grid">
+          <section className="card map">
+            <div className="map-head">
+              <h2>
+                <Workflow />
+                Topología de red
+              </h2>
+              <span>{speed ? 'En marcha' : 'En pausa'}</span>
+            </div>
+            <div className="canvas">
+              <div className="palette">
+                {(
+                  [
+                    ['client', Monitor],
+                    ['router', Router],
+                    ['switch', Network],
+                    ['server', Server],
+                  ] as const
+                ).map(([kind, Icon]) => (
+                  <button
+                    key={kind}
+                    aria-label={'Agregar ' + devices[kind]}
+                    title={'Agregar ' + devices[kind]}
+                    onClick={() => edit({ key: 'nodes', kind })}
+                  >
+                    <Icon />
+                    {devices[kind]}
+                  </button>
+                ))}
+              </div>
+              <Topology
+                scenario={{ ...scenario, nodes }}
+                links={step.links}
+                path={step.flows.flatMap((f) => f.path)}
+                selected={selected}
+                inspect={inspect}
+                paused={!speed}
+                edit={(id) => edit({ key: 'nodes', id })}
+                move={(id, x, y) =>
+                  change({
+                    ...scenario,
+                    nodes: scenario.nodes.map((n) => (n.id === id ? { ...n, x, y } : n)),
+                  })
+                }
+              />
+            </div>
+            <div className="legend">
+              <span>Ruta activa</span>
+              <span>En reserva</span>
+              <span>Saturado</span>
+              <span>Caído</span>
+            </div>
+          </section>
+          <FlowSummary playing={!!speed} snapshot={step} name={name} inspect={inspect} />
+        </div>
+        {!rush && forecast}
+        <Timeline history={lab.history} events={scenario.events} />
+        <Routes step={step} name={name} edit={(id) => edit({ key: 'flows', id })} />
+        <Links
+          failures={() => analyze('failures')}
+          links={step.links}
+          name={name}
+          inspect={inspect}
+        />
+        {guide && <Guide close={() => showGuide(false)} />}
+        {analysis && (
+          <Analysis
+            initial={analysis}
+            name={name}
+            scenario={scenario}
+            step={step}
+            close={() => setAnalysis(undefined)}
+            apply={(event) => change(record(scenario, event))}
+          />
+        )}
+        {current && (
+          <Inspector
+            link={current}
+            name={name}
+            close={() => select(null)}
+            blocked={down.has(current.a) || down.has(current.b)}
+            toggle={() => toggle(current)}
+            edit={() => edit({ key: 'links', id: current.id })}
+          />
+        )}
+        {editor && (
+          <Editor
+            scenario={scenario}
+            step={step}
+            selection={editor}
+            close={() => setEditor(undefined)}
+            change={change}
+          />
+        )}
+      </main>
+    </div>
+  )
+}

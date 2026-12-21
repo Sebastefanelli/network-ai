@@ -1,0 +1,368 @@
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+input,
+select {
+  font: inherit;
+  border: 1px solid #c8d3e4;
+  border-radius: 8px;
+  padding: 10px;
+  background: white;
+  color: inherit;
+  min-width: 0;
+}
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.controls,
+.tools,
+.canvas,
+.palette,
+.fields {
+  display: flex;
+  align-items: center;
+}
+.controls {
+  margin-left: auto;
+  gap: 7px;
+}
+.controls b {
+  font: 600 16px monospace;
+  white-space: nowrap;
+  margin-right: 5px;
+}
+.controls button,
+.controls select,
+.tools button,
+.palette button,
+.editor button:not(.action) {
+  min-height: 38px;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 14px;
+}
+.controls button,
+.controls select {
+  border: 1px solid var(--line);
+}
+.controls button svg,
+.tools svg,
+.editor button svg {
+  width: 17px;
+  height: 17px;
+}
+.controls .play {
+  background: var(--blue);
+  color: white;
+}
+.tools {
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: #354860;
+}
+.tools small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.tools button:hover,
+.palette button:hover,
+.editor button:not(.action):hover {
+  background: #e5edfc;
+  color: #174dbb;
+}
+.tools button:first-child {
+  margin-left: -9px;
+}
+.intro {
+  margin: 24px 0 16px;
+}
+.canvas {
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+}
+.palette {
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 6px;
+  border-right: 1px solid var(--line);
+}
+.palette button {
+  flex-direction: column;
+  font-size: 12px;
+  gap: 5px;
+  width: 67px;
+  padding: 10px 0;
+  color: #445777;
+}
+.palette svg {
+  width: 22px;
+}
+.diagram {
+  min-width: 0;
+}
+.device.down {
+  border-color: #c03b4b;
+  color: #c03b4b;
+}
+.device span {
+  max-width: 155px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.device {
+  cursor: pointer;
+}
+.timeline,
+.routes {
+  margin-top: 20px;
+}
+.timeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+}
+.timeline > div {
+  padding: 20px;
+  min-width: 0;
+}
+.timeline > div + div {
+  border-left: 1px solid var(--line);
+}
+.timeline p {
+  font-size: 14px;
+  margin-top: 12px;
+}
+.timeline strong,
+.routes button,
+.timeline button,
+.editor form button:not(.action) {
+  color: var(--blue);
+}
+.timeline small {
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: auto;
+}
+.timeline > div > svg {
+  width: 100%;
+  height: 70px;
+  display: block;
+  background: linear-gradient(#fff, #f3f6fe);
+  margin-top: 10px;
+}
+.timeline input {
+  display: block;
+  width: 100%;
+  accent-color: var(--blue);
+  margin: 0;
+  padding: 0;
+}
+.timeline ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  max-height: 140px;
+  overflow: auto;
+  font-size: 14px;
+}
+.timeline li {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.routes h2,
+.routes p,
+.summary > p {
+  padding: 18px 22px;
+}
+.scroll,
+.links {
+  overflow: auto;
+}
+.routes tbody tr {
+  cursor: default;
+}
+.editor {
+  width: min(490px, 94%);
+  max-height: 92dvh;
+}
+.editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  flex: 1;
+  min-width: 0;
+}
+.editor input,
+.editor select {
+  font-weight: 400;
+  width: 100%;
+  font-size: 16px;
+}
+.editor form,
+.editor fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.editor form {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.editor fieldset {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.editor p {
+  font-size: 14px;
+  margin: 0;
+}
+.fields {
+  gap: 12px;
+  align-items: end;
+}
+.editor form .delete:not(.action),
+[role='alert'] {
+  color: #ae2436;
+}
+[role='alert'] {
+  padding: 12px;
+  background: #ffedf0;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+dialog .reset {
+  margin: 8px 0 12px;
+}
+h1,
+.route span,
+.timeline li,
+dialog,
+.notice,
+.links button {
+  overflow-wrap: anywhere;
+}
+.intro > div,
+.route span,
+.notice > div {
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .tag {
+    display: none;
+  }
+  .timeline {
+    grid-template-columns: minmax(0, 1fr) 335px;
+  }
+}
+@media (max-width: 940px) {
+  .timeline {
+    grid-template-columns: 1fr;
+  }
+  .timeline > div + div {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+  .tools small {
+    order: 2;
+    margin-left: 6px;
+  }
+  .controls span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  header .wrap {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 0;
+  }
+  .controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .controls button,
+  .controls select {
+    padding: 9px;
+  }
+  .controls b {
+    font-size: 14px;
+  }
+  .canvas {
+    flex-direction: column;
+  }
+  .palette {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    justify-content: space-evenly;
+    padding: 0;
+    gap: 0;
+  }
+  .palette button {
+    width: 25%;
+  }
+  .palette svg {
+    width: 19px;
+    height: 19px;
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .tools button,
+  .tools button:first-child {
+    font-size: 13px;
+    gap: 5px;
+    margin: 0;
+    background: white;
+    padding: 8px 4px;
+    border: 1px solid var(--line);
+  }
+  .tools small {
+    position: absolute;
+    top: 21px;
+    right: 4%;
+  }
+  .compact .zoom {
+    gap: 2px;
+  }
+  .compact .zoom button {
+    padding: 7px;
+  }
+  .intro {
+    margin: 16px 0;
+  }
+}
+.scenario {
+  max-width: 160px;
+  background: #f3f6fc;
+  border: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+.hint {
+  background: #f5f8fe;
+  border-radius: 8px;
+  padding: 14px;
+}
+@media (max-width: 700px) {
+  .scenario {
+    margin-left: auto;
+    max-width: 135px;
+    font-size: 13px;
+  }
+  .tools small {
+    position: static;
+    grid-column: 1/-1;
+    margin: 4px 0 0;
+  }
+}

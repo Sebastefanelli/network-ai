@@ -1,0 +1,99 @@
+import { useState } from 'react'
+import { z } from 'zod'
+import { number, percent } from '../status'
+
+const metrics = z.object({
+  count: z.int().positive(),
+  prevalence: z.number(),
+  precision: z.number(),
+  recall: z.number(),
+  f1: z.number(),
+  falseAlarmsPer100: z.number(),
+  matrix: z.array(z.array(z.int()).length(2)).length(2),
+})
+const pair = z.object({ reference: metrics, logistic: metrics })
+const schema = z.object({ synthetic: z.literal(true), test: pair, unsaturated: pair })
+
+export function Report() {
+  const [report, setReport] = useState<z.infer<typeof schema> | null>()
+  async function load() {
+    try {
+      const response = await fetch(import.meta.env.BASE_URL + 'ml/metrics.json')
+      setReport(schema.parse(await response.json()))
+    } catch {
+      setReport(null)
+    }
+  }
+  return (
+    <details
+      onToggle={(e) => {
+        if (e.currentTarget.open && report === undefined) void load()
+      }}
+    >
+      <summary>Resultados en datos sintéticos</summary>
+      {report ? (
+        <>
+          <p>
+            Prueba independiente. La sensibilidad mide cuántas saturaciones se detectaron. La
+            precisión indica cuántas alertas acertaron. Las falsas alarmas se cuentan por cada 100
+            ventanas negativas.
+          </p>
+          {(['test', 'unsaturated'] as const).map((group) => {
+            const { reference, logistic } = report[group]
+            const matrix = (m: number[][]) => m.map((row) => row.join(' / ')).join(' · ')
+            return (
+              <div key={group}>
+                <h3>{group === 'test' ? 'Todas las ventanas' : 'Sin saturación al pronosticar'}</h3>
+                <p>
+                  {reference.count} ventanas · Prevalencia {percent(reference.prevalence)}
+                </p>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Métrica</th>
+                      <th>Umbral</th>
+                      <th>Regresión</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Precisión</td>
+                      <td>{percent(reference.precision)}</td>
+                      <td>{percent(logistic.precision)}</td>
+                    </tr>
+                    <tr>
+                      <td>Sensibilidad</td>
+                      <td>{percent(reference.recall)}</td>
+                      <td>{percent(logistic.recall)}</td>
+                    </tr>
+                    <tr>
+                      <td>F1</td>
+                      <td>{number(reference.f1)}</td>
+                      <td>{number(logistic.f1)}</td>
+                    </tr>
+                    <tr>
+                      <td>Falsas alarmas</td>
+                      <td>{number(reference.falseAlarmsPer100)}</td>
+                      <td>{number(logistic.falseAlarmsPer100)}</td>
+                    </tr>
+                    <tr>
+                      <td>Matriz</td>
+                      <td>{matrix(reference.matrix)}</td>
+                      <td>{matrix(logistic.matrix)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )
+          })}
+          <p>
+            Matriz de confusión por filas de clase real. Verdaderos negativos / falsos positivos ·
+            falsos negativos / verdaderos positivos. Estos resultados solo describen el simulador.
+          </p>
+        </>
+      ) : (
+        <p>{report === null ? 'Informe no disponible.' : 'Cargando informe…'}</p>
+      )}
+    </details>
+  )
+}

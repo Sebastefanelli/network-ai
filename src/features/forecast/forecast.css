@@ -1,0 +1,161 @@
+.forecast {
+  margin: 20px 0;
+  color: #232c49;
+  --purple: #6241b5;
+  min-width: 0;
+}
+.forecast-head,
+.forecast .pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.forecast-head {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.forecast-head h2 svg {
+  color: var(--purple);
+}
+.forecast select {
+  padding: 9px 12px;
+  font-size: 14px;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.forecast-head select {
+  max-width: 52%;
+}
+.forecast-body {
+  padding: 16px 22px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: 28px;
+}
+.forecast h3 {
+  margin: 6px 0;
+  font-size: 17px;
+}
+.forecast-body > div {
+  min-width: 0;
+}
+.forecast-body select {
+  margin-bottom: 7px;
+}
+.forecast p,
+.forecast span {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.forecast .outlook {
+  background: #f3efff;
+  color: #4d3195;
+  padding: 14px 18px;
+  border-radius: 10px;
+}
+.outlook p {
+  color: inherit;
+}
+.outlook.risk {
+  background: #fff3dc;
+  color: #8a4200;
+}
+.forecast progress {
+  accent-color: var(--purple);
+  width: 60%;
+  height: 10px;
+  margin-right: 10px;
+}
+.forecast details {
+  border-top: 1px solid var(--line);
+  padding: 0 22px;
+}
+.forecast summary {
+  cursor: pointer;
+  color: var(--purple);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 14px 0;
+}
+.forecast details[open] {
+  padding-bottom: 16px;
+}
+.forecast table {
+  margin: 10px 0;
+  table-layout: fixed;
+}
+.forecast th,
+.forecast td {
+  padding: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.forecast tr {
+  cursor: default;
+}
+.forecast .pages button {
+  color: var(--purple);
+  padding: 8px;
+}
+.forecast details h3 {
+  margin-top: 16px;
+}
+@media (max-width: 850px) {
+  .forecast-body {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .forecast-body .outlook {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .forecast-head {
+    flex-wrap: wrap;
+  }
+  .forecast-head select {
+    max-width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .forecast-head,
+  .forecast-body {
+    padding: 14px;
+  }
+  .forecast-head select {
+    width: 100%;
+  }
+  .forecast details {
+    padding-inline: 14px;
+  }
+  .forecast h3 {
+    font-size: 15px;
+  }
+  .forecast h2 {
+    font-size: 16px;
+  }
+  .forecast-body {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .forecast-body select {
+    width: 100%;
+  }
+  .forecast th,
+  .forecast td {
+    font-size: 12px;
+    padding: 8px 3px;
+  }
+  .forecast table[aria-label] th:first-child {
+    width: 18%;
+  }
+  .forecast table[aria-label] th:nth-child(3) {
+    width: 29%;
+  }
+}
+.forecast .alternative {
+  margin-top: 5px;
+  font-weight: 600;
+  color: #45386d;
+}

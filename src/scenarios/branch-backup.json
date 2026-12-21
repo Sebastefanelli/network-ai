@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "branch-backup",
+  "name": "Sucursal con respaldo",
+  "seed": 42,
+  "nodes": [
+    {"id":"a","kind":"client","name":"Sucursal","x":40,"y":160,"up":true},
+    {"id":"b","kind":"router","name":"Principal","x":310,"y":50,"up":true},
+    {"id":"c","kind":"router","name":"Respaldo","x":310,"y":270,"up":true},
+    {"id":"d","kind":"server","name":"Centro de datos","x":580,"y":160,"up":true}
+  ],
+  "links": [
+    {"id":"ab","a":"a","b":"b","capacityMbps":100,"delayMs":5,"up":true},
+    {"id":"bd","a":"b","b":"d","capacityMbps":100,"delayMs":5,"up":true},
+    {"id":"ac","a":"a","b":"c","capacityMbps":50,"delayMs":12,"up":true},
+    {"id":"cd","a":"c","b":"d","capacityMbps":100,"delayMs":12,"up":true}
+  ],
+  "flows": [
+    {"id":"f1","from":"a","to":"d","profile":[{"t":0,"mbps":80}]}
+  ],
+  "events": []
+}

@@ -1,0 +1,131 @@
+# Network AI · Especificación funcional y técnica
+
+**Versión 1.0 · Proyecto de portfolio · Destino previsto: GitHub Pages**
+
+## 1. Experiencia que queremos construir
+
+Un estudiante, administrador de redes o entrevistador abre el enlace y ve dos rutas entre una sucursal y un centro de datos. Al cortar el camino principal, el tráfico migra, la capacidad de respaldo resulta insuficiente y una recomendación muestra cómo recuperar el caudal. Puede modificar la topología y repetir el experimento. Un segundo escenario permite comprobar si un modelo anticipa una congestión.
+
+**Pregunta de producto.** ¿Puede una persona explicar en menos de dos minutos qué enlace limita el servicio, cuánto tráfico se pierde y qué cambio lo recuperaría? Usar esta pregunta en pruebas de usabilidad. Es un objetivo pendiente de medición.
+
+**Alcance.** La primera versión utilizable incluye simulación, edición, persistencia y comparación. La versión de portfolio agrega predicción entrenada y evaluada. Se modelan flujos agregados en intervalos de un segundo. Quedan fuera TCP, colas de paquetes, protocolos dinámicos reales, VLAN, configuración de equipos y descubrimiento de redes físicas.
+
+## 2. Recorrido de la demo
+
+1. Abrir «Sucursal con respaldo». Ver una demanda de 80 Mbps y la ruta principal resaltada. El reloj arranca en pausa con el resultado inicial calculado.
+2. Elegir «Cortar enlace principal». Recalcular en ese instante y destacar los saltos de la ruta alternativa. Registrar el evento con hora lógica y motivo.
+3. Seleccionar «Ver cuello de botella». Mostrar demanda, capacidad, entrega y tráfico sin atender. Permitir inspeccionar cualquier enlace en ambos sentidos.
+4. Pulsar «Comparar mejora». Previsualizar el aumento del enlace de respaldo de 50 a 100 Mbps. Conservar el original hasta pulsar «Aplicar». Permitir deshacer.
+5. Restaurar o reiniciar. Abrir «Hora pico» y observar cómo cambia el pronóstico al subir la demanda. Al avanzar el reloj, comparar la alerta con el resultado observado.
+
+## 3. Interfaz y comportamiento
+
+- **Escritorio.** Encabezado con selector de escenario y controles de tiempo. Paleta de dispositivos a la izquierda, lienzo central e inspector contextual a la derecha. Franja inferior con evolución del caudal y eventos. Dar prioridad al diagrama sobre las tarjetas numéricas.
+- **Móvil.** El lienzo ocupa el ancho disponible. Inspector en panel desplegable, controles táctiles y lista alternativa de enlaces. Incluir «Ajustar a pantalla» y «Centrar selección».
+- **Estados.** Diferenciar operativo, cercano al límite, saturado, caído y sin ruta con símbolos, etiquetas y color. Para la carga usar menos de 80 %, desde 80 % hasta menos de 100 % y desde 100 %. Una carga superior al 100 % expresa demanda excedente. La utilización efectiva nunca supera el 100 %.
+- **Edición.** Crear, mover, renombrar y eliminar clientes, servidores, switches y routers. Conectar dos nodos, ajustar capacidad y retardo, crear varias demandas y modificar sus perfiles. Al borrar un nodo, enumerar y eliminar sus referencias en una operación reversible.
+- **Tiempo.** Reproducir a 1× o 5×, pausar, avanzar un segundo, reiniciar y consultar los últimos 120 pasos. Pausar para editar. Una edición estructural reinicia el historial tras avisar. Las fallas, reparaciones y cambios de capacidad durante la prueba quedan como eventos reproducibles.
+- **Accesibilidad.** Foco visible, controles con nombre accesible, tabla de rutas, estado textual al seleccionar un componente y alternativa a animaciones. La gráfica tiene un resumen numérico.
+
+## 4. Contrato del escenario
+
+Este JSON es el caso mínimo de referencia. Implementar un esquema versionado y usar el mismo archivo en la demo y en pruebas.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "branch-backup",
+  "name": "Sucursal con respaldo",
+  "seed": 42,
+  "nodes": [
+    {"id":"a","kind":"client","name":"Sucursal","x":40,"y":160,"up":true},
+    {"id":"b","kind":"router","name":"Principal","x":310,"y":50,"up":true},
+    {"id":"c","kind":"router","name":"Respaldo","x":310,"y":270,"up":true},
+    {"id":"d","kind":"server","name":"Centro de datos","x":580,"y":160,"up":true}
+  ],
+  "links": [
+    {"id":"ab","a":"a","b":"b","capacityMbps":100,"delayMs":5,"up":true},
+    {"id":"bd","a":"b","b":"d","capacityMbps":100,"delayMs":5,"up":true},
+    {"id":"ac","a":"a","b":"c","capacityMbps":50,"delayMs":12,"up":true},
+    {"id":"cd","a":"c","b":"d","capacityMbps":100,"delayMs":12,"up":true}
+  ],
+  "flows": [
+    {"id":"f1","from":"a","to":"d","profile":[{"t":0,"mbps":80}]}
+  ],
+  "events": []
+}
+```
+
+- Cada elemento tiene ID único en su colección. Los nodos admiten `client`, `server`, `switch` y `router`. Coordenadas finitas. Los enlaces son bidireccionales con capacidad independiente por sentido. Excluir bucles y pares duplicados en la primera versión.
+- Capacidad en (0, 100000] Mbps, retardo en (0, 10000] ms, demanda por flujo en [0, 100000] Mbps. Extremos existentes y distintos. Perfiles con inicio en cero y segundos enteros estrictamente crecientes. Mantener el último valor hasta el siguiente punto.
+- Eventos en orden de tiempo y, a igualdad de tiempo, en orden de inserción. Ejemplos válidos: `{"t":5,"kind":"linkState","id":"ab","up":false}`, `{"t":8,"kind":"nodeState","id":"b","up":true}` y `{"t":10,"kind":"capacity","id":"ac","capacityMbps":100}`. Aplicarlos antes del cálculo del paso.
+- Límites iniciales de producto: 50 nodos, 120 enlaces, 100 flujos, 600 segundos por ejecución y archivos de hasta 2 MiB. Validar eventos y perfiles dentro de ese intervalo, de 0 a 599. Rechazar versiones desconocidas con un mensaje accionable.
+- Guardar el escenario base y sus eventos en IndexedDB. Exportar e importar JSON. La reproducción parte siempre de la base para evitar aplicar dos veces los eventos. Si el almacenamiento falla, seguir en memoria y ofrecer descarga.
+
+## 5. Motor determinista
+
+Por cada segundo lógico `t`, producir un resultado inmutable con tiempo, rutas por flujo, caudales, estado de enlaces por sentido, métricas agregadas y eventos aplicados.
+
+1. Aplicar eventos y obtener la demanda de cada flujo. Excluir enlaces y equipos caídos. Clientes y servidores solo pueden actuar como extremos. Switches y routers admiten tránsito.
+2. Calcular el camino de menor suma de `delayMs` con Dijkstra. Resolver empates por secuencia lexicográfica de IDs de nodo. La métrica de ruta es el retardo base de ida. No incluye congestión ni tiempo de procesamiento.
+3. Para cada sentido de enlace `e` sumar todas las demandas enrutadas que lo usan. Llamar `D_e` a la suma y `C_e` a la capacidad. Calcular `factor_e = min(1, C_e / D_e)`, usando 1 si la demanda es cero.
+4. El caudal entregado a un flujo es su demanda multiplicada por el menor factor en su ruta. Sin ruta, entregar cero, dejar el retardo en `null` y registrar el motivo. Este reparto conservador en una sola pasada puede dejar capacidad sin utilizar en redes con varios cuellos de botella. Explicar la limitación.
+5. La carga ofrecida por dirección es `D_e / C_e`. La utilización efectiva es la suma de caudales entregados que pasan por ese sentido dividida por `C_e`. Para enlaces caídos mostrar «Fuera de servicio» y evitar ratios engañosos.
+6. Calcular demanda total, total entregado y diferencia en Mbps. El porcentaje sin atender es la diferencia sobre la demanda, o cero si no hay demanda. Separar lo no atendido por desconexión de lo no atendido por capacidad. Evitar interpretarlo como una tasa de pérdida de paquetes medida.
+
+**Invariantes.** Entrega entre cero y demanda, caudal por sentido dentro del límite, suma de entregado y no atendido igual a demanda. Tolerancia absoluta de 0,000001 Mbps en pruebas. La velocidad de animación, las coordenadas y el orden de los flujos no alteran el resultado.
+
+### Recomendaciones y resiliencia
+
+Al detectar exceso de demanda, probar en copias cada duplicación individual de capacidad saturada y cada reparación de un enlace caído. Clasificar por mejora en Mbps entregados, luego por menor retardo medio ponderado por caudal y finalmente por ID. En la demo, el acceso directo «Comparar mejora» selecciona la ampliación de ac para estudiar la falla sin reparar ab. El listado completo también muestra la reparación de ab. Excluir cambios sin mejora y explicar empates. Para una ruta alternativa, excluir temporalmente un enlace de la ruta actual, recalcular y comparar los caminos únicos resultantes. Mostrar por separado las opciones que requieren modificar la política de enrutamiento.
+
+Para evaluar puntos únicos de falla, retirar cada componente activo por separado en una copia. Listar qué flujos previamente conectados quedarían aislados y su demanda afectada. Diferenciar aislamiento de reducción de capacidad. Ejecutar este análisis a pedido.
+
+## 6. Inteligencia artificial verificable
+
+**Pregunta.** Para una dirección activa, ¿alcanzará su demanda ofrecida el 100 % de capacidad en alguno de los próximos diez segundos? Mostrar la probabilidad estimada y el horizonte. Una caída imprevisible de un dispositivo queda fuera de este pronóstico.
+
+- **Datos.** Generar localmente corridas con tendencias, estacionalidad, mesetas, ráfagas y ruido reproducible. Variar topologías, capacidades y semillas. Exportar con el motor del simulador. Etiquetar los datos como sintéticos y documentar el generador.
+- **Muestra.** Una dirección por instante con 20 observaciones consecutivas. Usar carga actual, media, máximo, desvío poblacional y pendiente lineal de los últimos 20 segundos, más el cambio respecto de cinco segundos atrás. Reiniciar la ventana si cambia capacidad, ruta de los flujos que usan el enlace o estado. Excluir ventanas sin futuro completo o con esos cambios durante el horizonte de evaluación. Nunca leer el perfil futuro como atributo.
+- **Particiones.** Separar familias de escenarios y semillas antes de crear ventanas. Reservar aproximadamente 70 % para entrenamiento, 15 % para validación y 15 % para prueba. Las variantes de una corrida van juntas. Verificar presencia de ambas clases y ausencia de solapamientos.
+- **Referencia.** Señalar riesgo si la carga actual es al menos 80 %. Comparar con regresión logística estandarizada. Ajustar normalización solo con entrenamiento y seleccionar el umbral de alerta por F1 en validación. Conservar una prueba final independiente.
+- **Evaluación.** Publicar prevalencia, precisión, sensibilidad, F1, matriz de confusión y falsas alarmas por cada 100 ventanas negativas para ambos métodos. Informar aparte los casos que aún no estaban saturados al pronosticar. No prometer mejoras. Si la referencia gana, mostrarla como opción predeterminada y conservar el experimento.
+- **Entrega.** Exportar JSON con versión, nombres y orden de atributos, medias, escalas positivas, coeficientes, intercepto, horizonte, ventana y umbral. En TypeScript aplicar la misma estandarización y sigmoide. Comparar al menos 20 ejemplos con Python, error absoluto máximo de 0,00001. ONNX queda como alternativa para un modelo más complejo.
+- **Interfaz.** Mostrar «Reuniendo historial» hasta completar la ventana. Indicar «Referencia por umbral» si falta el modelo. Registrar predicciones sin reescribirlas y marcarlas como cumplidas, fallidas o no evaluables al vencer el horizonte.
+
+**Escenario Hora pico.** Un único camino de 100 Mbps. Para cada segundo entero de 0 a 39, fijar demanda en `40 + 2t` Mbps. Luego mantener 118 Mbps. Primera ventana completa en t = 19. En t = 19 la etiqueta es negativa y en t = 20 es positiva porque la carga alcanza 100 Mbps en t = 30. Estos son valores de etiqueta, no predicciones exigidas al modelo.
+
+## 7. Casos de aceptación
+
+| ID | Acción | Resultado comprobable |
+|---|---|---|
+| N-01 | Abrir el JSON de referencia | Ruta a-b-d, 10 ms de ida, 80 Mbps entregados, 0 sin atender. |
+| N-02 | Cortar ab | Ruta a-c-d, 24 ms, 50 Mbps entregados y 30 sin atender. En ac la carga es 160 % y la utilización 100 %. |
+| N-03 | Con ab caído, duplicar ac en la vista previa | Entrega de 80 Mbps frente a 50. La sesión sigue igual hasta aplicar. Restaurar ab recupera la ruta de 10 ms. |
+| N-04 | Cortar ab y ac | Sin ruta, 0 entregados, 80 sin atender, retardo no disponible. |
+| N-05 | Dos flujos de 60 y 40 Mbps comparten un único enlace de 50 | Entrega de 30 y 20. Un tercer flujo inverso de 50 recibe 50 completos. |
+| N-06 | Dos rutas de igual retardo, luego demanda cero | Elegir a-b-d frente a a-c-d. Sin demanda no aparecen divisiones inválidas. |
+| N-07 | Exportar, recargar e importar. Probar también una referencia inexistente | Misma secuencia de métricas con el archivo válido. El inválido conserva la sesión y señala el campo. |
+| N-08 | Ejecutar Hora pico y eliminar el modelo en otra prueba | Etiquetas límite correctas, paridad verificada y simulación funcional en modo de referencia. |
+| N-09 | Simular la caída individual de ac tras cortar ab | Identificar el aislamiento de f1. Terminar el análisis sin modificar la red. |
+| N-10 | Abrir desde una subruta en 390 y 1440 px | Se puede cortar, inspeccionar y restaurar sin desborde ni solicitudes externas. |
+
+## 8. Plan de desarrollo y salida
+
+| Hito | Trabajo que debe quedar utilizable | Evidencia mínima |
+|---|---|---|
+| N0 | Base Vite, tipos, validación, escenario y pruebas | JSON válido e inválido cubiertos. |
+| N1 | Motor y primer recorrido visual de falla y recuperación | N-01 a N-06 con cálculo real. |
+| N2 | Editor, reloj, eventos, historial y persistencia | N-07 y reproducción idéntica a 1× y 5×. |
+| N3 | Alternativas, comparación y análisis de fallas | N-03 y N-09 desde la interfaz. MVP utilizable. |
+| N4 | Dataset, entrenamiento, comparación y predictor | N-08, informe y artefacto reproducible. |
+| N5 | Accesibilidad, pruebas de navegador, README y configuración de Pages | N-10 y controles de regresión completos. |
+
+**Primera tarea sugerida para Codex.** Implementá N0 y N1. Usá el JSON de referencia, las pruebas N-01 a N-06 y una pantalla que permita cortar y restaurar ab. Mostrame cómo comprobar los resultados. Reservá el entrenamiento para N4.
+
+## 9. Referencias para la implementación
+
+- [React Flow · editor de nodos y enlaces](https://reactflow.dev/learn)
+- [Scikit-learn · regresión logística](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html)
+- [Vite · compilación y despliegue con GitHub Pages](https://vite.dev/guide/static-deploy.html#github-pages)
+- [GitHub Pages · alcance del alojamiento estático](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)

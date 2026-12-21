@@ -1,0 +1,154 @@
+# Network AI
+
+[**Abrir el laboratorio en GitHub Pages**](https://sebastefanelli.github.io/network-ai/)
+
+Laboratorio interactivo en español para explorar qué ocurre cuando falla una ruta. El visitante puede usar la demo sin cuenta ni instalación. El navegador procesa una red ficticia. Todos los recursos de la aplicación se sirven desde el sitio.
+
+## Demo de 60 segundos
+
+1. **0–15 s**. Abrí «Sucursal con respaldo». Seguí las flechas azules por Principal. La demanda de la sucursal es de 80 Mbps.
+2. **15–30 s**. Pulsá **Cortar enlace principal**. El tráfico pasa a Respaldo. Compará el caudal y el retardo de ida.
+3. **30–45 s**. Pulsá **Ver cuello de botella**. En el sentido Sucursal → Respaldo se ofrecen 80 Mbps a un enlace de 50. La carga es 80/50 = 160 % y la utilización 50/50 = 100 %. En el sentido contrario no hay demanda. Cerrá con Escape o la cruz.
+4. **45–60 s**. Abrí **Comparar mejora**. Revisá la ampliación de ac de 50 a 100 Mbps y pulsá **Aplicar**. Recuperás los 80 Mbps con 24 ms de retardo. Usá **Deshacer** y después **Restaurar enlace principal** para volver a 10 ms.
+
+El reloj empieza en pausa. Si ya habías trabajado en otra red, elegí **Escenarios → Sucursal con respaldo** antes de iniciar la demo. Los tiempos anteriores son una guía para el visitante. Para inspeccionar con teclado, recorré los botones con Tab y activalos con Enter. Las etiquetas del mapa indican capacidad y retardo.
+
+## Usar el laboratorio con teclado
+
+Abrí **Guía del laboratorio** junto al selector de escenario para consultar los recorridos. La guía pausa el reloj. Cerrala con Escape y usá **Reproducir** para continuar.
+
+- Desde el inicio, pulsá Tab para elegir **Ir al laboratorio**, **Ir al resumen** o **Ir a los enlaces**. Con Enter saltás a esa sección. Shift + Tab retrocede.
+- En la lista de enlaces, abrí **ab** con Enter. Recorré el inspector con Tab y activá el corte. El foco vuelve a la fila para que puedas abrirla y restaurar el enlace.
+- En **Equipos**, modificá X e Y para mover un nodo. En **Conectar**, elegí ambos extremos sin arrastrar.
+
+## Comparar mejoras y probar fallas
+
+El análisis pausa el reloj y toma el estado del segundo actual. La vista previa se calcula en una copia. Cerrá el panel con Escape o la cruz para volver sin registrar cambios. La reproducción se reanuda con **Reproducir**.
+
+- **Mejoras (N-03)**. Cuando hay demanda sin atender, **Comparar mejora** evalúa por separado reparar cada enlace caído y duplicar la capacidad de cada enlace saturado en cualquier sentido. Omite duplicaciones que superarían 100 000 Mbps y descarta opciones que no aumentan la entrega total. Se ordenan por Mbps recuperados, menor retardo medio ponderado por caudal entregado y finalmente ID. Si ningún flujo recibe tráfico, el retardo medio se muestra como una raya.
+- **En la sucursal**, tanto reparar ab como ampliar ac recuperan 30 Mbps. La reparación figura primera por sus 10 ms. La vista previa abre la ampliación de ac para estudiar cómo mantener el servicio con ab caído. Revisá el impacto por flujo antes de aplicar. Un aumento de la entrega total puede reducir la de otro flujo. **Aplicar** registra un único evento en ese segundo, conservando los eventos futuros.
+- **Rutas alternativas**. Desde **Analizar red**, elegí un flujo. Se excluye cada enlace de su ruta por separado y se agrupan los caminos idénticos. Cuando varias exclusiones producen el mismo camino, las métricas corresponden al primer enlace indicado. En la sucursal intacta, excluir ab o bd descubre el mismo respaldo. Para usarlo con la principal operativa habría que modificar la política de enrutamiento. Esta vista es de consulta.
+- **Fallas (N-09)**. Pulsá **Analizar fallas** en la lista de enlaces o elegí **Fallas** dentro del panel. En la red intacta, perder ab reduce la entrega en 30 Mbps sin aislar a f1. Cortá ab y repetí el análisis. Ahora perder ac aislaría a f1, con 80 Mbps de demanda afectada, aunque antes del segundo corte solo recibía 50 Mbps. Se prueban equipos activos, incluidos los extremos, y enlaces operativos. Los flujos ya aislados se excluyen del recuento.
+
+El [worker de análisis](src/worker/analysis.ts) ejecuta a pedido las [recomendaciones](src/engine/recommendations.ts) y las [pruebas de resiliencia](src/engine/resilience.ts) con el mismo motor de la simulación. Cada consulta se cancela al cambiar de vista o cerrar el panel. No se prueban combinaciones de fallas simultáneas ni se estima su probabilidad.
+
+## Pronosticar en «Hora pico» · N-08
+
+1. Elegí **Escenarios → Hora pico**, velocidad **5×** y **Reproducir**. La ruta tiene 100 Mbps de capacidad y 10 ms de ida. La demanda inicial de 40 Mbps aumenta 2 Mbps cada segundo hasta 118 Mbps y luego se mantiene.
+2. La primera ventana reúne los segundos 0 a 19. En 19 s el horizonte de 20 a 29 s no contiene saturación. En 20 s el horizonte de 21 a 30 s sí la contiene. La primera saturación ocurre en 30 s.
+3. Pausá al llegar a 30 s y abrí **Registro de pronósticos**. Compará los resultados de 19 y 20 s. Con el artefacto incluido, a los 20 s la regresión estima 15,87 % y falla al no alertar. La referencia alerta al observar 80 % de carga y acierta. Cambiá de método para contrastarlos.
+4. Seleccioná el sentido inverso para ver su historial independiente. Abrí **Resultados en datos sintéticos** para consultar ambos métodos con y sin saturación inicial.
+
+El navegador registra ambas decisiones por sentido durante la corrida. Solo se completa el resultado cuando vence el horizonte. Un cambio de ruta, estado o capacidad interrumpe la ventana y vuelve no evaluables los pronósticos afectados. Los pronósticos sin horizonte completo se cierran como no evaluables al terminar. La bitácora queda en memoria y se inicia otra al reiniciar, reproducir desde cero, cambiar de escenario, editar la estructura o recargar. El JSON del escenario conserva los eventos que permiten repetir la prueba.
+
+Si el artefacto está ausente o es incompatible, sigue disponible **Referencia por umbral**. Para ejecutar el control de paridad, usá `npm run test:parity`. Consultá [el informe de entrenamiento y la guía de reproducción](ml/README.md) para regenerar los datos y los artefactos.
+
+## Editar y reproducir una red
+
+- **Escenarios** permite recuperar el ejemplo o empezar una red vacía. Los cambios de escenario se pueden deshacer. Exportá cualquier escenario que quieras conservar por separado.
+- **Equipos** permite elegir un equipo, renombrarlo, apagarlo, cambiar su tipo o moverlo con X e Y. También podés seleccionarlo en el mapa o arrastrarlo en pausa. La paleta agrega clientes, servidores, routers y switches.
+- **Conectar** permite elegir dos equipos y definir capacidad por sentido en Mbps y retardo de ida en ms. Podés inspeccionar un enlace desde el mapa o la lista y editar sus parámetros. Si un equipo está apagado, encendelo antes de operar el enlace.
+- **Demandas** permite definir varios flujos. Cada perfil comienza en 0 s. Agregá puntos con segundos crecientes hasta 599. Para editar uno existente, usá el selector o la tabla de rutas.
+- **Reproducir** avanza a 1× o 5×. También podés avanzar de a un segundo. El control bajo la gráfica consulta demanda y entrega de los últimos 120 pasos sin alterar la simulación. El reloj termina en 599 s.
+- Abrir el editor o el inspector pausa la reproducción. Cambiar la estructura, los perfiles o el retardo reinicia el historial tras un aviso. Se conservan los eventos compatibles. Eliminar un equipo enumera los enlaces, demandas y eventos asociados. **Deshacer** recupera la operación completa, con un máximo de diez cambios en la sesión abierta.
+
+### Repetir una falla y probar N-07
+
+1. En el ejemplo avanzá a 1 s y cortá el principal. Abrí **Ver cuello de botella → Editar enlace** y cambiá la capacidad de ac a 70 Mbps. La entrega pasa de 50 a 70 Mbps.
+2. Exportá el JSON. Esperá **Guardado local** y recargá la página. La última sesión se abre en pausa en 1 s. El historial de la gráfica se vuelve a reunir desde ese instante.
+3. Importá el archivo. Se abre en 0 s con 80 Mbps. Avanzá un segundo para observar los 70 Mbps. Los eventos del mismo segundo respetan el orden de inserción.
+4. Para comprobar el rechazo de datos inválidos, cambiá en una copia el campo a del primer enlace por un ID inexistente. La aplicación indica el campo afectado y conserva la sesión.
+
+**Reproducir desde 0** conserva la secuencia de eventos. **Reiniciar** vuelve a la base editada sin los eventos. Los cortes, reparaciones y ajustes de capacidad se aplican al segundo lógico actual. Si también cambiás el retardo, la nueva corrida empieza en cero y reproduce el ajuste de capacidad en el segundo registrado.
+
+El [worker](src/worker/clock.ts) separa el ritmo de reproducción del tiempo lógico. Cada comando recibe un identificador de corrida para descartar respuestas antiguas. [IndexedDB](src/domain/storage.ts) guarda la última base, sus eventos y el segundo actual en el navegador. El JSON intercambiable contiene la base y los eventos. Tiene un límite de 2 MiB. Si el almacenamiento local falla, el laboratorio funciona en memoria y permite exportar.
+
+## Ejecución local
+
+Con Node 24 (ver [.nvmrc](.nvmrc)) y npm, ejecutá desde la raíz del proyecto
+
+```sh
+npm ci
+npm run dev
+```
+
+Abrí [la demo local](http://localhost:5173/network-ai/). Para verificar y servir la compilación de producción
+
+```sh
+npm run check
+npm run test:parity
+npm run build
+npx playwright install chromium
+npm run test:e2e
+npm run preview
+```
+
+La [vista previa](http://127.0.0.1:4173/network-ai/) requiere un servidor HTTP. Dejá libre el puerto 4173 para que Playwright inicie su propio servidor. El comando check ejecuta ESLint, TypeScript estricto y Vitest.
+
+### Verificar la entrega · N-10
+
+Playwright prueba Chromium a 390 y 1440 px. El [recorrido de la demo](tests/e2e/demo.spec.ts) comprueba recarga, corte, inspección y recuperación. Las [pruebas de entrega](tests/e2e/delivery.spec.ts) recargan los tres escenarios, comprueban que los recursos y los dos workers se sirvan desde la subruta y excluyen los datos de entrenamiento de `dist/`.
+
+Las [pruebas de accesibilidad](tests/e2e/accessibility.spec.ts) incluyen axe, teclado, foco, movimiento reducido, un ancho de 320 px y ampliación al 200 % mediante CSS. Estas comprobaciones tienen alcance limitado. Queda pendiente probar con lectores de pantalla y dispositivos físicos.
+
+## Caso reproducible y resultados
+
+La interfaz y Vitest leen [el mismo escenario v1](src/scenarios/branch-backup.json). Vite lo incluye en la compilación como texto para validar la entrada antes de simular. Las pruebas del motor dieron estos valores.
+
+| Condición | Ruta | Ida | Entrega | Sin atender |
+|---|---|---:|---:|---:|
+| Inicial o ab reparado | a → b → d | 10 ms | 80 Mbps | 0 Mbps |
+| ab caído | a → c → d | 24 ms | 50 Mbps | 30 Mbps |
+| ab caído y ac ampliado a 100 Mbps en copia | a → c → d | 24 ms | 80 Mbps | 0 Mbps |
+| ab y ac caídos | Sin ruta | No disponible | 0 Mbps | 80 Mbps |
+
+Las pruebas de navegador comprueban la vista previa, la aplicación, el deshacer y la conservación del JSON tras analizar fallas. En N-05, los flujos de 60 y 40 Mbps reciben 30 y 20 Mbps. El flujo inverso recibe sus 50 Mbps. N-06 comprueba el desempate por IDs y la demanda cero. Los recorridos de Chromium cubren recarga, zoom del mapa, falla, inspección, restauración y aislamiento a 390 y 1440 px, con movimiento reducido en móvil.
+
+## Arquitectura y límites
+
+- [Dominio](src/domain/scenario.ts) valida el JSON, sus referencias, límites y orden temporal. La versión 1 usa segundos enteros de 0 a 599. Los nombres e identificadores son cadenas no vacías y la semilla es entera.
+- [Motor](src/engine/simulate.ts) reconstruye el estado en el segundo solicitado desde la base y los eventos en orden estable. Devuelve una instantánea congelada. [Dijkstra](src/engine/routing.ts) minimiza el retardo de ida sin considerar ocupación ni coordenadas. Con hasta 50 nodos se usa una búsqueda lineal del siguiente mínimo. Un nodo caído deja sus enlaces fuera de servicio.
+- El reparto usa el factor más restrictivo del camino tras sumar toda la demanda por sentido. Una sola pasada puede dejar capacidad ociosa ante varios cuellos de botella. El tráfico sin atender incluye desconexión y falta de capacidad. Estos datos simulados no miden pérdida de paquetes, TCP, colas ni convergencia de protocolos.
+- [Interfaz](src/features/Lab.tsx) presenta el grafo con React Flow, las métricas agregadas y la tabla de rutas por flujo. Las coordenadas se adaptan al ancho del mapa sin afectar el cálculo.
+
+## Plan y viabilidad
+
+| Hito | Entrega | Condición de salida |
+|---|---|---|
+| N0 · implementado | Vite, contratos y validación | Referencia válida y entradas inválidas probadas |
+| N1 · implementado | Motor, mapa, inspector y recuperación | N-01 a N-06, con N-03 sobre una copia en el motor |
+| N2 · implementado | Editor, worker con ID de corrida, historial de 120 pasos e IndexedDB | N-07, importación atómica y secuencias idénticas a 1× y 5× tras pausas y reinicios |
+| N3 · MVP implementado | Comparador, aplicación reversible, alternativas y resiliencia | N-03 y N-09 desde la interfaz sin modificar la base durante la vista previa |
+| N4 · implementado | Hora pico, datos sintéticos y regresión logística fuera del navegador | N-08, informe independiente, paridad Python/TypeScript en al menos 20 ejemplos con error ≤ 0,00001 y referencia sin modelo |
+| N5 · implementado localmente | Accesibilidad, regresión y configuración de Pages | N-10 en dos subrutas y navegación con teclado. Publicación manual desde Actions |
+
+El caso de falla ya permite enseñar la diferencia entre conectividad y capacidad. Para evaluar su utilidad, pedir a visitantes nuevos que identifiquen el enlace limitante, cuantifiquen el déficit y propongan una recuperación en menos de dos minutos. Falta medirlo. La prueba de resiliencia cubre 170 retiros individuales en una red sintética con 50 nodos, 120 enlaces y 100 flujos. Queda pendiente medir la fluidez de la interfaz a 5× en dispositivos físicos con esa carga.
+
+En 18.920 ventanas sintéticas de prueba, la regresión logística obtuvo F1 de 0,793 frente a 0,691 de la regla del 80 %. Antes de la saturación, la regresión detectó el 37,61 % de los positivos y la referencia el 69,70 %. Las falsas alarmas en ese subconjunto fueron 3,40 y 11,31 por cada 100 negativos, respectivamente. Ambos métodos tienen límites para anticipar congestión y aún no se evaluaron en redes reales.
+
+## Verificar la demo pública
+
+Con la misma versión compilada en `dist/` y Chromium instalado, ejecutá la suite contra el sitio publicado. Cada prueba usa un contexto de navegador aislado.
+
+```sh
+PAGES_URL=https://sebastefanelli.github.io/network-ai/ npm run test:e2e -- --workers=3
+```
+
+## Publicación gratuita
+
+[GitHub Pages admite repositorios públicos con GitHub Free](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). El costo previsto para esta demo dentro de los límites del servicio es USD 0. La aplicación no usa backend, claves, servicios de inferencia ni telemetría propia.
+
+1. Subí el proyecto a un repositorio público de GitHub. El nombre sugerido es `network-ai`.
+2. En **Settings → Pages**, elegí **GitHub Actions** como origen.
+3. En **Actions → Verificar y publicar**, elegí **Run workflow** sobre la rama a publicar. Abrí la URL que devuelve el trabajo de publicación y recargala.
+
+El [flujo](.github/workflows/verify.yml) valida cada push y pull request. Solo la ejecución manual puede publicar y sube únicamente `dist/` tras superar los controles. La base local es `/network-ai/`. En Actions se calcula con el nombre real del repositorio para sitios de proyecto. Para otro alojamiento estático, configurá `SITE_BASE` con la subruta entre barras antes de compilar y ejecutar Playwright.
+
+Por ejemplo, si el repositorio se llama `networkAI`, conservá las mayúsculas en ambos comandos.
+
+```sh
+SITE_BASE=/networkAI/ npm run build
+SITE_BASE=/networkAI/ npm run test:e2e -- --workers=3 delivery.spec.ts demo.spec.ts
+```
+
+Después del despliegue, el flujo compara la suma SHA-256 del HTML público con la de `dist/index.html`. Si falla ese paso, revisá la URL de Pages y la versión servida antes de repetir el despliegue. Para comprobar la interacción en la URL pública, repetí la demo de 60 segundos.
