@@ -355,28 +355,32 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
             toggle={() => command(speed ? 0 : lab.rate)}
             risk={diagnosis.issues.some((i) => i.kind === 'risk' || i.kind === 'reference')}
           >
-            <Topology
-              key={scenario.id}
-              issues={diagnosis.issues}
-              scenario={{ ...scenario, nodes }}
-              base={scenario}
-              change={change}
-              error={setError}
-              pause={() => command(0)}
-              time={step.t}
-              links={step.links}
-              path={step.flows.flatMap((f) => f.path)}
-              selected={selected}
-              inspect={inspect}
-              paused={!speed}
-              edit={edit}
-              move={(id, x, y) =>
-                change({
-                  ...scenario,
-                  nodes: scenario.nodes.map((n) => (n.id === id ? { ...n, x, y } : n)),
-                })
-              }
-            />
+            {(probing) => (
+              <Topology
+                probing={probing}
+                forecast={lab.forecast}
+                key={scenario.id}
+                issues={diagnosis.issues}
+                scenario={{ ...scenario, nodes }}
+                base={scenario}
+                change={change}
+                error={setError}
+                pause={() => command(0)}
+                time={step.t}
+                links={step.links}
+                path={step.flows.flatMap((f) => f.path)}
+                selected={selected}
+                inspect={inspect}
+                paused={!speed}
+                edit={edit}
+                move={(id, x, y) =>
+                  change({
+                    ...scenario,
+                    nodes: scenario.nodes.map((n) => (n.id === id ? { ...n, x, y } : n)),
+                  })
+                }
+              />
+            )}
           </TrafficMap>
           <div className="side-panel">
             {step.links.length > 0 && (

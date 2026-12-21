@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Mail, Workflow, Play, Pause } from 'lucide-react'
+import { MapScreen } from './MapScreen'
+import { Radio, Mail, Workflow, Play, Pause } from 'lucide-react'
 import type { RouteChange } from '../../engine/traffic'
 import { RouteNotice } from './RouteNotice'
 import './traffic.css'
 
 type Props = {
-  children: ReactNode
+  children: (probing: boolean) => ReactNode
   tools: ReactNode
   change?: RouteChange
   name: (id: string) => string
@@ -29,6 +30,11 @@ export function TrafficMap({
   toggle,
   active,
 }: Props) {
+  const map = useRef<HTMLElement>(null)
+  const [probing, probe] = useState(false)
+  useEffect(() => {
+    if (speed) probe(false)
+  }, [speed])
   const [packets, show] = useState(true)
   const [preview, setPreview] = useState(false)
   const previous = useRef(change)
@@ -53,7 +59,9 @@ export function TrafficMap({
 
   return (
     <section
+      ref={map}
       className="card map"
+      data-probing={probing}
       data-packets={packets ? 'on' : 'off'}
       data-motion={speed ? 'running' : preview ? 'preview' : 'paused'}
       data-speed={speed}
@@ -67,6 +75,17 @@ export function TrafficMap({
           <small className="clock-state">
             {preview ? 'Vista previa' : speed ? 'En marcha' : 'En pausa'} · {time} s
           </small>
+          <button
+            className="ping-toggle"
+            aria-pressed={probing}
+            onClick={() => {
+              if (speed) toggle()
+              probe(!probing)
+            }}
+          >
+            <Radio size={16} />
+            Ping
+          </button>
           <button
             className="packet-toggle"
             aria-pressed={packets}
@@ -85,9 +104,10 @@ export function TrafficMap({
             {speed ? <Pause size={15} /> : <Play size={15} />}
             {speed ? 'Pausar' : 'Ver tráfico'}
           </button>
+          <MapScreen target={map} />
         </div>
       </div>
-      <div className="canvas">{children}</div>
+      <div className="canvas">{children(probing)}</div>
       {change && <RouteNotice change={change} name={name} />}
       <div className="legend">
         <span>Ruta activa</span>

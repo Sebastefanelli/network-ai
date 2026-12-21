@@ -1,3 +1,6 @@
+import { Echo, PingPanel, usePing } from './traffic/Ping'
+import type { Hop } from '../engine/ping'
+import type { Forecast } from '../ml/forecast'
 import { Packets, cablePath } from './traffic/Packets'
 import type { Issue } from '../ml/monitor'
 import { badges } from './forecast/Monitor'
@@ -18,13 +21,15 @@ import {
   type NodeProps,
   type ReactFlowInstance,
 } from '@xyflow/react'
-import { Maximize, Minus, Plus, Unplug, LocateFixed } from 'lucide-react'
+import { Scan, Minus, Plus, Unplug, LocateFixed } from 'lucide-react'
 import type { Scenario } from '../domain/scenario'
 import type { LinkResult } from '../engine/simulate'
 import { number, status } from './status'
 
 type Device = Node<{ node: Scenario['nodes'][number]; active: boolean }>
 type Wire = Edge<{
+  hop?: Hop
+  trace: string
   issue?: Issue
   size: number
   branch: boolean
@@ -48,7 +53,7 @@ function DeviceView({ data: { node, active } }: NodeProps<Device>) {
   )
 }
 function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: EdgeProps<Wire>) {
-  const { size, issue, dense, link, inspect, selected } = data!
+  const { hop, trace, size, issue, dense, link, inspect, selected } = data!
   const active = link.forward.demand + link.reverse.demand > 0
   const tone =
     issue?.kind === 'risk' || issue?.kind === 'reference'
@@ -64,7 +69,8 @@ function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: 
   const path = cablePath(x, y, u, v, size)
   return (
     <>
-      <BaseEdge id={id} path={path} className={'wire ' + tone} />
+      <BaseEdge id={id} path={path} className={'wire ' + tone + trace} />
+      {hop && <Echo key={hop.leg} path={path} hop={hop} />}
       <Packets
         path={path}
         link={link}
@@ -73,6 +79,7 @@ function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: 
       />
       <EdgeLabelRenderer>
         <button
+          data-flight={!!hop}
           className={'wire-label nodrag nopan ' + tone + (selected ? ' selected' : '')}
           onClick={(event) => {
             event.stopPropagation()
@@ -119,6 +126,8 @@ const edgeTypes = { wire: WireView }
 const fit = { padding: 0.25, maxZoom: 1.25 }
 type Diagram = ReactFlowInstance<Device, Wire>
 export function Topology({
+  probing,
+  forecast,
   scenario,
   issues,
   links,
@@ -134,6 +143,8 @@ export function Topology({
   pause,
   time,
 }: {
+  probing: boolean
+  forecast: Forecast
   scenario: Scenario
   issues: Issue[]
   links: LinkResult[]
@@ -149,16 +160,24 @@ export function Topology({
   time: number
   paused: boolean
 }) {
+  const control = usePing(base, time, probing)
+  const { probe, hop } = control
   const placed = useRef<string | null>(null)
   const [view, setView] = useState<Diagram>()
   const container = useRef<HTMLDivElement>(null)
   const [compact, setCompact] = useState(false)
   const empty = scenario.nodes.length === 0
   useEffect(() => {
+    let height = container.current!.clientHeight
     let width = container.current!.clientWidth
     setCompact(width < 645)
     const observer = new ResizeObserver(([entry]) => {
-      if (Math.abs(width - entry.contentRect.width) < 1) return
+      if (
+        Math.abs(height - entry.contentRect.height) < 1 &&
+        Math.abs(width - entry.contentRect.width) < 1
+      )
+        return
+      height = entry.contentRect.height
       width = entry.contentRect.width
       setCompact(entry.contentRect.width < 645)
       if (view && !empty) requestAnimationFrame(() => view.fitView(fit))
@@ -200,7 +219,7 @@ export function Topology({
   useEffect(() => {
     setTool(undefined)
     setOrigin(undefined)
-  }, [base, selected])
+  }, [base, selected, probing])
   useEffect(() => {
     if (!paused) {
       setTool(undefined)
@@ -255,7 +274,15 @@ export function Topology({
     id: node.id,
     position: drag?.id === node.id ? drag.position : { x: node.x * sx, y: node.y * sy },
     type: 'device',
-    className: origin === node.id ? 'origin' : '',
+    className: probing
+      ? [
+          control.from === node.id ? 'origin' : '',
+          control.to === node.id ? 'destination' : '',
+          probe?.off.includes(node.id) ? 'blocked' : '',
+        ].join(' ')
+      : origin === node.id
+        ? 'origin'
+        : '',
     width: size,
     height: size,
     measured: { width: size, height: size },
@@ -263,7 +290,7 @@ export function Topology({
       { type: 'target', position: Position.Left, x: 0, y: size / 2, width: 1, height: 1 },
       { type: 'source', position: Position.Right, x: size, y: size / 2, width: 1, height: 1 },
     ],
-    data: { node, active: path.includes(node.id) },
+    data: { node, active: probing ? !!probe?.out.includes(node.id) : path.includes(node.id) },
   }))
   const dense = nodes.length >= 7
   const alerts = new Map([...issues].reverse().map((issue) => [issue.id, issue]))
@@ -273,6 +300,12 @@ export function Topology({
     target: link.b,
     type: 'wire',
     data: {
+      hop: hop?.id === link.id ? hop : undefined,
+      trace: probe?.broken.includes(link.id)
+        ? ' blocked'
+        : probe?.hops.some((h) => h.id === link.id)
+          ? ' traced'
+          : '',
       branch: scenario.id === 'branch-backup' && nodes.length === 4,
       size,
       issue: alerts.get(link.id),
@@ -284,13 +317,24 @@ export function Topology({
   }))
   return (
     <>
-      <Palette
-        tool={tool}
-        source={scenario.nodes.find((n) => n.id === origin)?.name}
-        count={nodes.length}
-        choose={choose}
-        edit={configure}
-      />
+      {probing ? (
+        <PingPanel
+          control={control}
+          nodes={scenario.nodes}
+          links={links}
+          time={time}
+          inspect={inspect}
+          forecast={forecast}
+        />
+      ) : (
+        <Palette
+          tool={tool}
+          source={scenario.nodes.find((n) => n.id === origin)?.name}
+          count={nodes.length}
+          choose={choose}
+          edit={configure}
+        />
+      )}
       <div
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes(dragType)) {
@@ -306,6 +350,7 @@ export function Topology({
         ref={container}
         className={
           'diagram' +
+          (probing ? ' probing' : '') +
           (dense ? ' dense' : '') +
           (compact ? ' compact' : '') +
           (tool === 'cable' ? ' wiring' : tool ? ' placing' : '')
@@ -341,12 +386,16 @@ export function Topology({
           fitViewOptions={fit}
           minZoom={0.01}
           maxZoom={2}
-          nodesDraggable={paused && !tool}
+          nodesDraggable={paused && !tool && !probing}
           onPaneClick={(event) => {
             if (tool && tool !== 'cable') place(tool, event)
           }}
           onNodeClick={(_, node) => {
             setFocus(node.id)
+            if (probing) {
+              control.pick(node.id)
+              return
+            }
             if (tool === 'cable') {
               if (!origin || origin === node.id) setOrigin(origin ? undefined : node.id)
               else configure({ key: 'links', endpoints: [origin, node.id] })
@@ -389,11 +438,12 @@ export function Topology({
             <LocateFixed />
           </button>
           <button
+            title="Ajustar a pantalla"
             aria-label="Ajustar a pantalla"
             disabled={empty}
             onClick={() => view?.fitView(fit)}
           >
-            <Maximize />
+            <Scan />
           </button>
         </div>
       </div>

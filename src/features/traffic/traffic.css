@@ -320,3 +320,49 @@
     display: none;
   }
 }
+body:has(.map.expanded) {
+  overflow: hidden;
+}
+.map.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100%;
+  height: 100dvh;
+  border-radius: 0;
+  overflow: auto;
+  background: var(--surface);
+}
+.map.expanded > * {
+  flex-shrink: 0;
+}
+.map.expanded .canvas {
+  flex: 1 0 auto;
+}
+.map.expanded .diagram {
+  min-height: 260px;
+}
+.map.expanded .tools {
+  display: none;
+}
+.packet-actions {
+  flex-wrap: wrap;
+}
+.packet-actions .ping-toggle {
+  border: 1px solid var(--line);
+  color: var(--blue);
+  font-weight: 600;
+}
+.packet-actions .ping-toggle[aria-pressed='true'] {
+  background: var(--primary);
+  color: white;
+}
+@container (max-width:420px) {
+  .packet-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .packet-actions .ping-toggle svg {
+    display: none;
+  }
+}

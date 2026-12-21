@@ -1,0 +1,115 @@
+.map[data-probing='true'] .canvas {
+  flex-direction: column;
+}
+.map[data-probing='true'] .stream {
+  display: none;
+}
+.ping-panel {
+  background: light-dark(#f3f7ff, #122035);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ping-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+.ping-controls label {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 3px;
+}
+.ping-controls select,
+.ping-controls button {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  height: 39px;
+  padding-inline: 8px;
+}
+.ping-controls button {
+  width: auto;
+  background: var(--primary);
+  color: white;
+  font-weight: bold;
+  gap: 7px;
+  padding-inline: 16px;
+}
+.ping-panel strong {
+  color: light-dark(#04654e, #73f1c6);
+}
+.ping-error strong {
+  color: light-dark(#ac2340, #ff99a8);
+}
+.ping-panel p button {
+  color: var(--blue);
+  text-decoration: underline;
+  display: inline;
+}
+.diagram.probing .react-flow__node {
+  cursor: crosshair;
+}
+.diagram.probing .origin .device,
+.diagram.probing .destination .device {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.diagram.probing .destination .device {
+  outline-color: light-dark(#07785f, #5ee0b8);
+}
+.diagram.probing .blocked .device {
+  outline: 4px dashed light-dark(#c22038, #ff99a8);
+}
+.diagram.probing .wire.traced {
+  stroke: light-dark(#6541ca, #b89aff);
+  stroke-width: 5;
+  stroke-dasharray: none;
+}
+.diagram.probing .wire.blocked {
+  stroke: light-dark(#c22038, #ff99a8);
+  stroke-width: 6;
+  stroke-dasharray: 8 5;
+}
+.echo {
+  offset-anchor: 0px 0px;
+  animation: travel 0.75s linear both;
+  fill: #6138c4;
+  stroke: white;
+  stroke-width: 2.5;
+}
+.echo[data-leg='Vuelta'] {
+  fill: #007456;
+}
+.echo path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@container (max-width:510px) {
+  .ping-panel {
+    font-size: 13px;
+    padding: 9px 12px;
+  }
+  .ping-controls {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ping-controls button {
+    width: 100%;
+  }
+}
+.wire-label[data-flight='true']:not(:focus-visible) {
+  opacity: 0.12;
+}

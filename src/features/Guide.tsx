@@ -9,6 +9,14 @@ export function Guide({ close }: { close: () => void }) {
         los datos entregados. Su cantidad y velocidad son ilustrativas. Paquetes permite ocultarlos.
         Al cortar un cable en pausa, el mapa muestra el desvío unos segundos sin avanzar el reloj.
       </p>
+      <h3>Hacer un ping simulado</h3>
+      <p>
+        Activá Ping, tocá dos equipos o elegilos en las listas y pulsá Enviar ping. El reloj se
+        pausa. La flecha violeta va y la verde vuelve. El tiempo suma los retardos de los cables. No
+        necesitás una demanda ni direcciones IP. Si hay respuesta, todavía puede faltar capacidad.
+        Volvé a pulsar Ping para editar. Pantalla completa amplía el mapa y Ajustar a pantalla
+        encuadra la red.
+      </p>
       <h3>Probar una red con tráfico</h3>
       <p>
         Elegí Abrir red de oficina y después Simular mi red. A los 20 s, tocá Riesgo IA para ver qué

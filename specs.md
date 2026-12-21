@@ -23,6 +23,8 @@ Un estudiante, administrador de redes o entrevistador abre el enlace y ve dos ru
 - **Escritorio.** Encabezado con selector de escenario y controles de tiempo. Paleta de dispositivos a la izquierda, lienzo central e inspector contextual a la derecha. Franja inferior con evolución del caudal y eventos. Dar prioridad al diagrama sobre las tarjetas numéricas.
 - **Móvil.** El lienzo ocupa el ancho disponible. Inspector en panel desplegable, controles táctiles y lista alternativa de enlaces. Incluir «Ajustar a pantalla» y «Centrar selección».
 - **Estados.** Diferenciar operativo, cercano al límite, saturado, caído y sin ruta con símbolos, etiquetas y color. Para la carga usar menos de 80 %, desde 80 % hasta menos de 100 % y desde 100 %. Una carga superior al 100 % expresa demanda excedente. La utilización efectiva nunca supera el 100 %.
+- **Ping simulado.** Pausar el reloj y seleccionar dos equipos distintos por mapa o listas. Calcular cada sentido con el motor del instante actual sin agregar demanda. Mostrar recorrido animado, alternativa textual, suma de retardos base y diagnóstico. Ante una falla, distinguir falta de conexión, cortes y equipos apagados. Evaluar reparaciones en una copia. Separar el diagnóstico del pronóstico de saturación por sentido. Sin IP ni ICMP.
+- **Pantalla completa.** Ampliar el mapa con la API nativa o cubrir la ventana si no está disponible. Mantener el ajuste de zoom por separado.
 - **Edición.** Crear, mover, renombrar y eliminar clientes, servidores, switches y routers. Conectar dos nodos, ajustar capacidad y retardo, crear varias demandas y modificar sus perfiles. Al borrar un nodo, enumerar y eliminar sus referencias en una operación reversible.
 - **Tiempo.** Reproducir a 1× o 5×, pausar, avanzar un segundo, reiniciar y consultar los últimos 120 pasos. Pausar para editar. Una edición estructural reinicia el historial tras avisar. Las fallas, reparaciones y cambios de capacidad durante la prueba quedan como eventos reproducibles.
 - **Accesibilidad.** Foco visible, controles con nombre accesible, tabla de rutas, estado textual al seleccionar un componente y alternativa a animaciones. La gráfica tiene un resumen numérico.
@@ -109,6 +111,8 @@ Para evaluar puntos únicos de falla, retirar cada componente activo por separad
 | N-08 | Ejecutar Hora pico y eliminar el modelo en otra prueba | Etiquetas límite correctas, paridad verificada y simulación funcional en modo de referencia. |
 | N-09 | Simular la caída individual de ac tras cortar ab | Identificar el aislamiento de f1. Terminar el análisis sin modificar la red. |
 | N-10 | Abrir desde una subruta en 390 y 1440 px | Se puede cortar, inspeccionar y restaurar sin desborde ni solicitudes externas. |
+| N-11 | Ping de Sucursal a Centro de datos, cortar ab y después ac | Respuesta en 20 ms, luego 48 ms con saturación y finalmente sin respuesta. Restaurar ab recupera 20 ms sin avanzar el reloj. |
+| N-12 | Ampliar el mapa, ajustar la vista y salir | Conservar la topología en escritorio y móvil, también sin API nativa. |
 
 ## 8. Plan de desarrollo y salida
 

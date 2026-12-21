@@ -4,6 +4,14 @@
 
 Laboratorio interactivo en español para explorar qué ocurre cuando falla una ruta. El visitante puede usar la demo sin cuenta ni instalación. El navegador procesa una red ficticia. Todos los recursos de la aplicación se sirven desde el sitio.
 
+## Hacer un ping simulado
+
+Activá **Ping** en el mapa. Tocá dos dispositivos o elegilos en **Origen** y **Destino**. Pulsá **Enviar ping**. La flecha violeta representa la ida y la verde la respuesta. **Ver resultado** salta la animación. Con movimiento reducido se muestra el resultado directamente. Desactivá **Ping** para volver al editor. **Pantalla completa** amplía el mapa y **Ajustar a pantalla** vuelve a encuadrar los equipos.
+
+En **Sucursal con respaldo**, probá de Sucursal a Centro de datos. La respuesta tarda 20 ms simulados. Cortá el enlace principal y repetí la prueba. El respaldo responde en 48 ms aunque solo entrega 50 de los 80 Mbps solicitados. Cortá también el enlace ac y volvé a probar. El diagnóstico propone reparar ab y calcula el efecto en una copia. Revisá ese enlace y restauralo para recuperar la conexión.
+
+El ping comprueba rutas del grafo con el reloj detenido, incluso sin demandas. Suma retardos de ida y vuelta sin colas, configuración IP, ICMP ni tráfico real. La animación está ralentizada. El diagnóstico identifica equipos apagados y cables caídos en una posible ruta de reparación. Si faltan conexiones, sugiere cómo unir los equipos. La IA estima congestión en los tramos recorridos con tráfico e historial suficiente.
+
 ## Seguir los paquetes y entender un desvío
 
 En **Sucursal con respaldo**, pulsá **Ver tráfico** y después **Cortar enlace principal**. Los sobres pasan de Principal a Respaldo. **Último cambio de ruta** compara el recorrido, la entrega y el retardo en el instante del cambio. Si falla también el respaldo, el flujo sin conexión deja de enviar sobres. Restaurá el enlace para ver la recuperación.

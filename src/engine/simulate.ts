@@ -1,7 +1,7 @@
 import type { Scenario } from '../domain/scenario'
 import { createRouter } from './routing.ts'
 
-function stateAt(base: Scenario, t: number) {
+export function stateAt(base: Scenario, t: number) {
   const nodes = structuredClone(base.nodes)
   const links = structuredClone(base.links)
   const events = []
@@ -15,8 +15,6 @@ function stateAt(base: Scenario, t: number) {
       else link.up = event.up
     }
   }
-  const down = new Set(nodes.filter((n) => !n.up).map((n) => n.id))
-  for (const link of links) if (down.has(link.a) || down.has(link.b)) link.up = false
   return { nodes, links, events }
 }
 
@@ -40,6 +38,8 @@ export function simulate(base: Scenario, t = 0) {
   if (!Number.isInteger(t) || t < 0 || t >= 600)
     throw new RangeError('Usá un segundo entre 0 y 599')
   const { nodes, links, events } = stateAt(base, t)
+  const down = new Set(nodes.filter((n) => !n.up).map((n) => n.id))
+  for (const link of links) if (down.has(link.a) || down.has(link.b)) link.up = false
   const route = createRouter(nodes, links)
   const counters = links.map((l) => ({
     forward: direction(l.capacityMbps),
