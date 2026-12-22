@@ -6,7 +6,7 @@ Laboratorio interactivo en español para explorar qué ocurre cuando falla una r
 
 ## Primeros pasos
 
-La primera visita ofrece un lienzo vacío y seis escenarios guiados. Si ya hay una red guardada en el navegador, se recupera con su tiempo y sus eventos. Abrí **Funciones** para consultar los recorridos.
+La primera visita ofrece un lienzo vacío y siete escenarios guiados. Si ya hay una red guardada en el navegador, se recupera con su tiempo y sus eventos. Abrí **Funciones** para consultar los recorridos.
 
 - **Probar IA** trabaja sobre la red abierta, incluso si la importaste o la creaste desde cero. Necesitás un cable y una demanda de tráfico. Si no hay demandas se abre el formulario para crear una. Guardala y pulsá el botón de nuevo. El reloj avanza a 5× desde el instante actual. En una red recién abierta se detiene a los 20 s.
 - **Comprobar en 10 s** avanza hasta el final del horizonte y contrasta el pronóstico del mismo sentido del enlace con lo observado. Si se modifica la ruta o capacidad, la predicción puede quedar sin evaluar. El modelo combina árboles de decisión y calibra el riesgo con regresión logística sobre tráfico sintético. Los diagnósticos de IPv4 y de cortes usan reglas.
@@ -14,6 +14,22 @@ La primera visita ofrece un lienzo vacío y seis escenarios guiados. Si ya hay u
 - **Ver pronóstico de mi red** muestra el análisis del enlace elegido. Reproducí la simulación para reunir 20 muestras consecutivas. El modelo se ejecuta en el navegador.
 - **Armar una red**. Elegí **Escenarios → Nueva red vacía**. Arrastrá un cliente y un servidor al mapa o elegí cada equipo y tocá dónde ubicarlo. Para usar el teclado, elegí el equipo y pulsá **Configurar**. Seleccioná **Cable**, tocá los dos equipos y guardá el enlace. Con **Demandas** indicá cuántos Mbps enviar.
 - **Modo noche**. Pulsá la luna junto a la ayuda. El sol vuelve al modo claro. La interfaz toma el tema inicial del sistema y recuerda tu elección en el navegador si tiene almacenamiento disponible.
+
+## Simular Black Friday y elegir una ruta
+
+Elegí **Tienda · Black Friday → Probar IA**. A los 20 s, tocá **Riesgo IA** o **Probar solución**. El mapa del comparador muestra por dónde pasaría el tráfico en el pico de los 25 s. Alterná entre las tres opciones sin avanzar el reloj.
+
+| Opción | Entrega a los 25 s | Ida | Decisión |
+|---|---:|---:|---|
+| Actual | 100 de 120 Mbps | 5 ms | Quedan 20 Mbps sin atender. |
+| Ampliar a 200 Mbps | 120 de 120 Mbps | 5 ms | Conservás la ruta más rápida. |
+| Desviar por Respaldo | 120 de 120 Mbps | 8 ms | Usás los cables existentes. |
+
+Pulsá **Aplicar desvío** y reproducí la simulación para ver los paquetes por Respaldo. El enlace original queda disponible. Si el desvío falla, el simulador vuelve a intentar la ruta habitual. **Deshacer** recupera la situación anterior. El cambio queda registrado en Eventos y se conserva al exportar y recargar.
+
+**En tu propia tienda**, abrí **Demandas**, elegí origen y destino y desplegá **Simular Black Friday**. Elegí **Reemplazar perfil con Black Friday** y ajustá los valores antes de guardar. El ejemplo comprime el día en segundos de simulación. Empieza con 60 Mbps, sube a 95 Mbps a los 15 s, alcanza 120 Mbps a los 25 s y vuelve a 60 Mbps a los 45 s. Cada ejecución admite hasta 600 s. Para las descargas, usá el servidor como origen y los clientes como destino. Podés crear otra demanda en sentido inverso para los pedidos. Como estimación, 30 descargas por segundo de 0,5 MB cada una equivalen a 120 Mbps sin contar cabeceras. El laboratorio mide capacidad de red. La espera en la base de datos, las ventas y la carga de CPU quedan fuera del modelo.
+
+**Cómo se elige el desvío.** La IA avisa y el simulador prueba en una copia los 10 s programados. Considera el camino más rápido que evita el enlace para cada demanda del pico y grupos acumulados de mayor a menor demanda. Es una búsqueda acotada, sin dividir flujos ni explorar todas las combinaciones. En Avanzado conserva las rutas IPv4 configuradas y solo usa caminos compatibles. Comprueba si el desvío deja margen, perjudica otro envío o traslada la saturación. Prioriza el caudal entregado y compara el retardo medio ponderado en caso de empate. Si ambas opciones funcionan, podés elegir entre usar la capacidad existente y reducir la demora. Cambios posteriores al intervalo pueden alterar el resultado.
 
 ## Probar dos redes con la misma carga
 

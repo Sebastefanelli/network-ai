@@ -28,7 +28,7 @@ export function compare(before: Snapshot, after: Snapshot) {
   }
 }
 
-type Action = Exclude<NetworkEvent, { kind: 'nodeState' }>
+type Action = Extract<NetworkEvent, { kind: 'linkState' | 'capacity' }>
 export type Option = ReturnType<typeof compare> & { event: Action }
 export function recommendations(base: Scenario, step: Snapshot) {
   const options: Option[] = []

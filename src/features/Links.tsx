@@ -1,3 +1,4 @@
+import { HORIZON } from '../ml/windows'
 import { useState } from 'react'
 import { PreventionPanel } from './forecast/PreventionPanel'
 import { Finding } from './forecast/Monitor'
@@ -104,9 +105,14 @@ export function Inspector({
   edit: () => void
   blocked: boolean
 } & Props) {
-  const risks = issues.filter((issue) => issue.kind === 'risk')
+  const risks = issues.filter(
+    (issue) => issue.kind === 'risk' || (issue.kind === 'overload' && step.t + HORIZON <= 599),
+  )
   const [chosen, choose] = useState(initialDirection)
-  const risk = risks.find((issue) => issue.direction === chosen) ?? risks[0]
+  const risk =
+    risks.find((issue) => issue.direction === chosen) ??
+    risks.find((i) => i.kind === 'risk') ??
+    risks[0]
   const direction = risk?.direction ?? issues[0]?.direction
   const [from, to] = direction === 'reverse' ? [link.b, link.a] : [link.a, link.b]
   const contributors = step.flows

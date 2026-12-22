@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { blackFriday } from '../scenarios/store'
 import { Plus, Trash2 } from 'lucide-react'
 import type { Flow } from '../domain/edit'
 export function Profile({ initial }: { initial: Flow['profile'] }) {
@@ -21,6 +22,19 @@ export function Profile({ initial }: { initial: Flow['profile'] }) {
           Usar pico de ejemplo · 60 → 95 → 120 Mbps
         </button>
       )}
+      <details className="sale-profile">
+        <summary>Simular Black Friday</summary>
+        <p>
+          Un día resumido en segundos. De 60 Mbps sube a 95 a los 15 s, llega a 120 a los 25 s y
+          vuelve a 60 a los 45 s. Adaptá los tiempos y Mbps a tu tienda.
+        </p>
+        <button type="button" onClick={() => setPoints(blackFriday)}>
+          Reemplazar perfil con Black Friday
+        </button>
+        <button type="button" onClick={() => setPoints(initial)}>
+          Recuperar perfil inicial
+        </button>
+      </details>
       {points.map(({ t, mbps }, i) => (
         <div className="fields" key={i}>
           <label>

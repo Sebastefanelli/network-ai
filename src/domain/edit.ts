@@ -23,7 +23,10 @@ export function remove(base: Scenario, key: Collection, id: string) {
     (f) => f.from === node || f.to === node || (key === 'flows' && f.id === id),
   )
   const events = base.events.filter((e) =>
-    e.kind === 'nodeState' ? e.id === node : links.some((l) => l.id === e.id),
+    e.kind === 'nodeState'
+      ? e.id === node
+      : links.some((l) => l.id === e.id) ||
+        (e.kind === 'divert' && flows.some((f) => e.flows.includes(f.id))),
   )
   const interfaces: string[] = []
   const next = {
@@ -52,6 +55,8 @@ export function remove(base: Scenario, key: Collection, id: string) {
   return { next, removed }
 }
 export function eventText(e: NetworkEvent) {
+  if (e.kind === 'divert')
+    return e.t + ' s · Desviar ' + e.flows.join(', ') + ' para evitar ' + e.id
   const change =
     e.kind === 'capacity' ? e.capacityMbps + ' Mbps' : e.up ? 'restaurado' : 'fuera de servicio'
   return e.t + ' s · ' + (e.kind === 'nodeState' ? 'Equipo ' : 'Enlace ') + e.id + ' · ' + change

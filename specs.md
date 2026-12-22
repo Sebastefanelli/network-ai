@@ -20,7 +20,7 @@ Un estudiante, administrador de redes o entrevistador abre el enlace y puede arm
 
 ## 3. Interfaz y comportamiento
 
-- **Inicio.** Sin sesión guardada, abrir un mapa vacío y mostrar los seis escenarios con su propósito. Recuperar la sesión local cuando exista. Funciones abre la guía. Reproducir mantiene el diagnóstico activo. En pantalla completa hay un control de reproducción dentro del mapa.
+- **Inicio.** Sin sesión guardada, abrir un mapa vacío y mostrar los siete escenarios con su propósito. Recuperar la sesión local cuando exista. Funciones abre la guía. Reproducir mantiene el diagnóstico activo. En pantalla completa hay un control de reproducción dentro del mapa.
 - **Prueba guiada.** Probar IA avanza a 5× sobre el escenario abierto desde el instante actual. Con cables y sin flujos, ofrecer crear una demanda. No agregar tráfico, reiniciar la red ni cargar ejemplos sin intervención del visitante. Al reunir datos, permitir comprobar 10 segundos después el pronóstico de la dirección elegida. Distinguir la IA calibrada de la regla de referencia. En pausa, permitir simular el tráfico programado durante hasta diez segundos en el sentido seleccionado. Ejecutar en un worker independiente sin modificar el reloj ni pasar información futura al modelo.
 - **Fallas.** Cortar y restaurar cualquier enlace desde la paleta, por mapa o lista, sin depender del nombre o ID del escenario.
 - **Escritorio.** Encabezado con selector de escenario y controles de tiempo. Paleta de dispositivos a la izquierda, lienzo central e inspector contextual a la derecha. Franja inferior con evolución del caudal y eventos. Dar prioridad al diagrama sobre las tarjetas numéricas.
@@ -68,6 +68,10 @@ Este JSON es el caso mínimo de referencia. Implementar un esquema versionado y 
 - Límites iniciales de producto: 50 nodos, 120 enlaces, 100 flujos, 600 segundos por ejecución y archivos de hasta 2 MiB. Validar eventos y perfiles dentro de ese intervalo, de 0 a 599. Rechazar versiones desconocidas con un mensaje accionable.
 - Guardar el escenario base y sus eventos en IndexedDB. Exportar e importar JSON. La reproducción parte siempre de la base para evitar aplicar dos veces los eventos. Si el almacenamiento falla, seguir en memoria y ofrecer descarga.
 
+### Desvíos por demanda
+
+En la versión 1 se agrega el evento `{"t":20,"kind":"divert","id":"main","flows":["sales"]}`. El ID identifica el enlace a evitar. Las demandas deben existir y estar listadas una sola vez. La última preferencia por demanda prevalece hasta reiniciar o deshacer. Al eliminar el cable o una demanda referenciada se descarta el evento asociado. El desvío no corta el cable ni cambia las rutas de otras demandas o del ping. Si no queda un camino válido, intentar la ruta normal. En Avanzado se respetan las IP, los gateways y las rutas estáticas configuradas.
+
 ### Extensión compatible de IPv4
 
 En la versión 1, `advanced` es un booleano opcional que por defecto equivale a falso. La propiedad opcional `ip` de cada nodo admite dos variantes.
@@ -94,6 +98,8 @@ Por cada segundo lógico `t`, producir un resultado inmutable con tiempo, rutas 
 ### Recomendaciones y resiliencia
 
 Antes de la saturación, destacar cada enlace con alerta de IA en el mapa e indicar el sentido en el diagnóstico. Desde ambos, ofrecer una prueba de ampliación en una copia, inicialmente al doble de capacidad hasta el máximo permitido. Permitir probar otros valores. Comparar carga por segundo, pico, instante de saturación y entrega de la red en los siguientes 10 s sin mover el reloj. Solo esta simulación a pedido puede consultar el programa futuro para evaluar la propuesta. Si hay cortes, el riesgo no se materializa o la ampliación no evita el límite, explicarlo y omitir la acción de aplicar en la prueba. Advertir sobre otros problemas que persisten. Aplicar a pedido como evento reversible.
+
+Probar también el desvío de las demandas que atraviesan el enlace en el sentido alertado en su pico. Comparar la ruta normal, la ampliación y el desvío en un mapa de la topología. Mostrar entrega total y retardo de ida de la demanda marcada en el instante del pico. Revisar la entrega media y la demora ponderada en los 10 s. En el instante de aplicación y durante la prueba, descartar desvíos que dejen el enlace al límite, incrementen la carga hasta saturar otro enlace, reduzcan la entrega de algún flujo o coincidan con una caída del tramo objetivo. El análisis es determinista. El modelo estima la probabilidad de saturación con el historial.
 
 Al detectar exceso de demanda, probar en copias cada duplicación individual de capacidad saturada y cada reparación de un enlace caído. Clasificar por mejora en Mbps entregados, luego por menor retardo medio ponderado por caudal y finalmente por ID. En la demo, el acceso directo «Comparar mejora» selecciona la ampliación de ac para estudiar la falla sin reparar ab. El listado completo también muestra la reparación de ab. Excluir cambios sin mejora y explicar empates. Para una ruta alternativa, excluir temporalmente un enlace de la ruta actual, recalcular y comparar los caminos únicos resultantes. Mostrar por separado las opciones que requieren modificar la política de enrutamiento.
 
@@ -138,6 +144,8 @@ Para evaluar puntos únicos de falla, retirar cada componente activo por separad
 | N-19 | Comparar el modelo anterior congelado, el nuevo y la regla en las mismas redes y en redes nuevas | Medir alertas tempranas, falsas alarmas, calibración y segundos de anticipación. Mostrar el margen al comprobar una alerta anterior al primer cruce. |
 | N-20 | Abrir Estudio audiovisual y Biblioteca IPv4 desde la app | A los 20 s ambas tienen 81 % de carga. Avisar del crecimiento solo en el estudio. La simulación programada muestra el cruce en 30 s y conserva el reloj en 20 s. |
 | N-21 | Probar solución desde el aviso de Red de oficina a los 20 s | El mapa señala Router principal → Switch A. En 21–30 s, 200 Mbps reduce el pico del 120 % al 60 % y evita 6 s de saturación. Con 120 Mbps persiste el límite. Con 150 Mbps el pico es 80 %. Aplicar y deshacer conserva el reloj. |
+| N-22 | Abrir Tienda · Black Friday y probar la IA a los 20 s | En el pico de 25 s la red entrega 100 de 120 Mbps. Ampliar a 200 Mbps y desviar por Respaldo entregan 120 Mbps, con 5 y 8 ms de ida respectivamente. Probar conserva el reloj. Aplicar, deshacer y recargar reproducen el camino elegido. |
+| N-23 | Usar Simular Black Friday en otra topología | Crear o editar un perfil de 60, 95, 120 y 60 Mbps a los 0, 15, 25 y 45 s. Permitir modificar valores antes de guardar. |
 
 ## 8. Plan de desarrollo y salida
 

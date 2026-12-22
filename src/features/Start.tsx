@@ -1,4 +1,5 @@
 import {
+  ShoppingBag,
   Clapperboard,
   LibraryBig,
   ArrowRight,
@@ -12,6 +13,7 @@ import { SymbolDevice } from './Palette'
 import studioRaw from '../scenarios/studio.json?raw'
 import libraryRaw from '../scenarios/lan.json?raw'
 import { parseScenario, type Scenario } from '../domain/scenario'
+import { store } from '../scenarios/store'
 import { office } from '../scenarios/office'
 import { campus } from '../scenarios/campus'
 import { peak } from '../scenarios/peak'
@@ -37,6 +39,12 @@ export function examples(branch: Scenario) {
       scenario: office,
       icon: Building2,
       hint: 'Probá la IA y prevení una saturación.',
+    },
+    {
+      key: 'store',
+      scenario: store,
+      icon: ShoppingBag,
+      hint: 'Probá la IA y elegí entre ampliar o desviar.',
     },
     { key: 'campus', scenario: campus, icon: Waypoints, hint: 'Configurá rutas y probá un ping.' },
     {

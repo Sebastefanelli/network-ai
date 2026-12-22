@@ -26,6 +26,7 @@ const link = z.object({
 const point = z.object({ t, mbps: z.number().min(0).max(100000) })
 const flow = z.object({ id, from: id, to: id, profile: z.array(point).min(1).max(600) })
 const event = z.discriminatedUnion('kind', [
+  z.object({ t, id, kind: z.literal('divert'), flows: z.array(id).min(1).max(100) }),
   z.object({ t, id, kind: z.literal('linkState'), up }),
   z.object({ t, id, kind: z.literal('nodeState'), up }),
   z.object({ t, id, kind: z.literal('capacity'), capacityMbps }),
@@ -57,7 +58,7 @@ const schema = z
     }
     const nodes = ids('nodes')
     const links = ids('links')
-    ids('flows')
+    const flows = ids('flows')
     const pairs = new Set<string>()
     s.links.forEach(({ a, b }, i) => {
       if (!nodes.has(a)) fail(['links', i, 'a'], 'Nodo inexistente')
@@ -84,7 +85,13 @@ const schema = z
           fail(['flows', i, 'profile', j, 't'], 'Empezá en cero y usá segundos crecientes')
       })
     })
-    s.events.forEach(({ kind, id, t }, i) => {
+    s.events.forEach((event, i) => {
+      const { kind, id, t } = event
+      if (
+        event.kind === 'divert' &&
+        (event.flows.some((f) => !flows.has(f)) || new Set(event.flows).size !== event.flows.length)
+      )
+        fail(['events', i, 'flows'], 'Demandas repetidas o inexistentes')
       if (!(kind === 'nodeState' ? nodes : links).has(id))
         fail(['events', i, 'id'], 'Referencia inexistente')
       if (i && t < s.events[i - 1].t) fail(['events', i, 't'], 'Ordená los eventos por segundo')

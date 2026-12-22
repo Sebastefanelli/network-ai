@@ -42,6 +42,19 @@ export function Guide({ close }: { close: () => void }) {
         Con 150 Mbps queda margen. Podés aplicar el cambio y deshacerlo, o cerrar sin aplicar y
         pulsar Comprobar en 10 s para ver si se cumple la alerta original.
       </p>
+      <h3>Simular Black Friday</h3>
+      <p>
+        Elegí Tienda · Black Friday y pulsá Probar IA. A los 20 s, abrí Probar solución. Alterná
+        entre Actual, Ampliar y Desviar para ver por dónde pasarían los datos en el pico de los 25
+        s. El respaldo entrega los mismos 120 Mbps que la ampliación y tarda 3 ms más de ida.
+        Aplicar desvío mantiene el cable principal disponible. Podés deshacerlo.
+      </p>
+      <p>
+        Para tu tienda, abrí Demandas, elegí origen y destino y desplegá Simular Black Friday.
+        Reemplazá el perfil y adaptá los Mbps y segundos antes de guardar. Cada valor dura hasta el
+        siguiente cambio. Para simular las descargas, elegí el servidor como origen y el cliente
+        como destino.
+      </p>
       <h3>Probar una falla</h3>
       <p>
         En Escenarios, elegí Sucursal con respaldo. Pulsá Cortar junto a Cable y tocá el enlace

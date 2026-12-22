@@ -88,7 +88,7 @@ test('red propia creada en pantalla, pico de prueba y prevención', async ({ pag
 test('dos redes guiadas al 81 % distinguen crecimiento y carga estable', async ({ page }) => {
   await page.goto('./')
   page.on('dialog', (d) => d.accept())
-  await expect(page.locator('.examples button')).toHaveCount(6)
+  await expect(page.locator('.examples button')).toHaveCount(7)
   await page.getByRole('button', { name: /^Estudio audiovisual/ }).click()
   for (const rising of [true, false]) {
     if (!rising) await page.getByLabel('Escenario', { exact: true }).selectOption('lan')

@@ -1,4 +1,4 @@
-import { testCapacity } from '../engine/prevention'
+import { comparePrevention } from '../engine/diversion'
 
-self.onmessage = ({ data }: MessageEvent<Parameters<typeof testCapacity>>) =>
-  self.postMessage(testCapacity(...data))
+self.onmessage = ({ data }: MessageEvent<Parameters<typeof comparePrevention>>) =>
+  self.postMessage(comparePrevention(...data))

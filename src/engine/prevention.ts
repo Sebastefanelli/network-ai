@@ -1,7 +1,7 @@
 import { record } from '../domain/edit'
 import type { Scenario } from '../domain/scenario'
 import { HORIZON } from '../ml/windows'
-import { simulate, type LinkResult } from './simulate'
+import { simulate, type Snapshot, type LinkResult } from './simulate'
 
 export const MAX_CAPACITY = 100000
 export function proposedCapacity(link: LinkResult) {
@@ -28,9 +28,21 @@ export function testCapacity(
   direction: Direction,
   capacityMbps: number,
 ) {
+  const original = Array.from({ length: HORIZON + 1 }, (_, i) => simulate(base, t + i))
+  return capacityTrial(base, original, id, direction, capacityMbps).result
+}
+
+export function capacityTrial(
+  base: Scenario,
+  original: Snapshot[],
+  id: string,
+  direction: Direction,
+  capacityMbps: number,
+) {
+  const t = original[0].t
   if (t + HORIZON > 599) throw new RangeError('No queda un horizonte completo.')
   const index = base.links.findIndex((link) => link.id === id)
-  const current = simulate(base, t).links[index]
+  const current = original[0].links[index]
   if (
     !current?.up ||
     !Number.isFinite(capacityMbps) ||
@@ -48,16 +60,16 @@ export function testCapacity(
   let remaining = 0
   let peakDemand = 0
   let opposite = false
-  for (let second = t + 1; second <= end; second++) {
-    const original = simulate(base, second)
-    const trial = simulate(candidate, second)
+  const expanded = original.map((s) => simulate(candidate, s.t))
+  for (let i = 1; i < expanded.length; i++) {
+    const trial = expanded[i]
     const link = trial.links[index]
     const after = link[direction].load
     rows.push({
-      t: second,
-      before: original.links[index][direction].load,
+      t: trial.t,
+      before: original[i].links[index][direction].load,
       after,
-      gain: trial.totals.delivered - original.totals.delivered,
+      gain: trial.totals.delivered - original[i].totals.delivered,
     })
     remaining = Math.max(remaining, trial.totals.unmet)
     peakDemand = Math.max(peakDemand, link[direction].demand)
@@ -73,7 +85,7 @@ export function testCapacity(
       : after.seconds
         ? 'insufficient'
         : 'prevented'
-  return {
+  const result = {
     event,
     end,
     before,
@@ -86,5 +98,6 @@ export function testCapacity(
     peakDemand,
     opposite,
   }
+  return { result, expanded }
 }
 export type Prevention = ReturnType<typeof testCapacity>

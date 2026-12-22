@@ -46,6 +46,7 @@ test('N-10 recarga todos los escenarios y ejecuta ambos workers sin salir de la 
   for (const [id, name, count] of [
     ['office', 'Red de oficina', 8],
     ['peak', 'Hora pico', 1],
+    ['store', 'Tienda · Black Friday', 4],
     ['campus', 'Dos redes con IPv4', 3],
     ['studio', 'Estudio audiovisual', 3],
     ['lan', 'Biblioteca IPv4', 4],

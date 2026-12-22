@@ -21,7 +21,7 @@ function freeze<T extends object>(value: T): Readonly<T> {
   return Object.freeze(value)
 }
 
-export function simulate(base: Scenario, t = 0) {
+export function planTraffic(base: Scenario, t: number) {
   if (!Number.isInteger(t) || t < 0 || t >= 600)
     throw new RangeError('Usá un segundo entre 0 y 599')
   const state = stateAt(base, t)
@@ -29,11 +29,19 @@ export function simulate(base: Scenario, t = 0) {
   const down = new Set(nodes.filter((n) => !n.up).map((n) => n.id))
   for (const link of links) if (down.has(link.a) || down.has(link.b)) link.up = false
   const route = base.advanced ? undefined : createRouter(nodes, links)
+  const detours = new Map<string, ReturnType<typeof createRouter>>()
+  function alternative(id: string) {
+    if (!detours.has(id))
+      detours.set(
+        id,
+        createRouter(
+          nodes,
+          links.map((l) => (l.id === id ? { ...l, up: false } : l)),
+        ),
+      )
+    return detours.get(id)!
+  }
   const indices = new Map(links.map((link, i) => [link.id, i]))
-  const counters = links.map((l) => ({
-    forward: direction(l.capacityMbps),
-    reverse: direction(l.capacityMbps),
-  }))
   const ordered = [...base.flows].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const routed = ordered.map(({ id, from, to, profile }) => {
     let demand = 0
@@ -41,23 +49,51 @@ export function simulate(base: Scenario, t = 0) {
       if (point.t > t) break
       demand = point.mbps
     }
-    const ip = base.advanced ? traceTraffic(state, from, to) : undefined
-    const physical = route?.(from, to)
+    // Una preferencia por demanda no cambia la disponibilidad del cable para las demás.
+    const avoid = state.diversions.get(id)
+    const physical =
+      route && ((avoid ? alternative(avoid)(from, to) : undefined) ?? route(from, to))
+    const bypass =
+      base.advanced && avoid
+        ? traceTraffic({ ...state, links: links.filter((l) => l.id !== avoid) }, from, to)
+        : undefined
+    const ip = base.advanced
+      ? bypass?.delayMs != null
+        ? bypass
+        : traceTraffic(state, from, to)
+      : undefined
     const hops = ip
       ? ip.hops.map((h) => ({ index: indices.get(h.id)!, forward: h.forward }))
       : (physical?.hops ?? [])
-    const directions = hops.map(({ index, forward }) =>
-      forward ? counters[index].forward : counters[index].reverse,
-    )
     const delayMs = ip?.delayMs ?? physical?.delayMs ?? null
     const path = ip ? ip.out : (physical?.path ?? [])
     const problem = ip?.problem
-    for (const d of directions) d.demand += demand
-    return { id, demand, delayMs, path, problem, directions }
+    return { id, demand, delayMs, path, problem, hops }
+  })
+  return { t, links, events, routed }
+}
+
+export function simulate(base: Scenario, t = 0) {
+  return distribute(planTraffic(base, t))
+}
+
+// Las rutas no dependen de la carga. Reutilizarlas evita calcular Dijkstra por cada
+// combinación de desvíos. Cada reparto mantiene sus propios contadores.
+export function distribute({ t, links, events, routed }: ReturnType<typeof planTraffic>) {
+  const counters = links.map((l) => ({
+    forward: direction(l.capacityMbps),
+    reverse: direction(l.capacityMbps),
+  }))
+  const requests = routed.map(({ hops, ...flow }) => {
+    const directions = hops.map(({ index, forward }) =>
+      forward ? counters[index].forward : counters[index].reverse,
+    )
+    for (const d of directions) d.demand += flow.demand
+    return { ...flow, directions }
   })
 
   // Repartir solo después de acumular toda la demanda ofrecida.
-  const flows = routed.map(({ id, demand, delayMs, path, problem, directions }) => {
+  const flows = requests.map(({ id, demand, delayMs, path, problem, directions }) => {
     let factor = 1
     for (const d of directions) if (d.demand > 0) factor = Math.min(factor, d.capacity / d.demand)
     // La carga recorre el tramo válido aunque nunca llegue al destino.

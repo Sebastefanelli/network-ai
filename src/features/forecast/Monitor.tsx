@@ -34,7 +34,7 @@ export function Finding({ issue, link, name }: { issue: Issue; link: LinkResult;
           <>
             Ahora se piden {number(demand)} Mbps y caben {number(capacity)}.{' '}
             {demand > capacity
-              ? 'Reducí el tráfico o probá ampliar el enlace.'
+              ? 'Probá otra ruta, ampliá el enlace o reducí el tráfico.'
               : 'No queda margen para más tráfico.'}
           </>
         ) : (
@@ -49,11 +49,11 @@ export function Finding({ issue, link, name }: { issue: Issue; link: LinkResult;
             )}{' '}
             Se piden {number(demand)} de {number(capacity)} Mbps.{' '}
             {capacity >= MAX_CAPACITY ? (
-              'Espaciá los envíos desde Demandas.'
+              'Probá otra ruta o espaciá los envíos desde Demandas.'
             ) : (
               <>
-                Probá ampliar a <strong>{number(proposedCapacity(link))} Mbps</strong> para dejar
-                margen.
+                Probá ampliar a <strong>{number(proposedCapacity(link))} Mbps</strong>
+                {kind === 'risk' ? ' o buscar un desvío.' : '.'}
               </>
             )}
           </>
@@ -115,7 +115,7 @@ export function Monitor({
           return (
             <div key={JSON.stringify([issue.id, issue.direction])}>
               <Finding issue={issue} name={name} link={link} />
-              {issue.kind === 'risk' && link.capacityMbps < MAX_CAPACITY ? (
+              {issue.kind === 'risk' ? (
                 <button
                   className="try-prevention"
                   aria-haspopup="dialog"

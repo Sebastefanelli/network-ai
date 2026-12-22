@@ -1,3 +1,5 @@
+import { DiversionPreview } from './DiversionPreview'
+import type { PreventionComparison } from '../../engine/diversion'
 import { HORIZON } from '../../ml/windows'
 import { useEffect, useState } from 'react'
 import { CircleCheck, FlaskConical, TriangleAlert } from 'lucide-react'
@@ -139,13 +141,13 @@ function Simulation({
   capacity,
   pending,
 }: Props & { capacity: number; pending: boolean }) {
-  const [result, setResult] = useState<Prevention | null>()
+  const [result, setResult] = useState<PreventionComparison | null>()
   const id = link.id
   useEffect(() => {
     const worker = new Worker(new URL('../../worker/prevention.ts', import.meta.url), {
       type: 'module',
     })
-    worker.onmessage = ({ data }: MessageEvent<Prevention>) => {
+    worker.onmessage = ({ data }: MessageEvent<PreventionComparison>) => {
       setResult(data)
       worker.terminate()
     }
@@ -162,7 +164,27 @@ function Simulation({
         {result === null ? 'No se pudo comprobar la mejora.' : 'Comparando las dos redes…'}
       </p>
     )
-  return <Result result={result} apply={pending ? undefined : apply} />
+  const expansion = result.capacity && (
+    <Result result={result.capacity} apply={pending ? undefined : apply} />
+  )
+  return result.route ? (
+    <DiversionPreview
+      base={base}
+      route={result.route}
+      capacity={result.capacity}
+      apply={pending ? undefined : apply}
+    >
+      {expansion}
+    </DiversionPreview>
+  ) : (
+    <>
+      <p className="no-detour">
+        No hay otra ruta disponible para este tráfico
+        {base.advanced ? ' con la configuración IPv4 actual' : ''}.
+      </p>
+      {expansion}
+    </>
+  )
 }
 
 export function PreventionPanel(props: Props) {
@@ -170,13 +192,7 @@ export function PreventionPanel(props: Props) {
   const [capacity, setCapacity] = useState(() => proposedCapacity(link))
   const [input, setInput] = useState(String(capacity))
   const valid = Number(input) > link.capacityMbps && Number(input) <= MAX_CAPACITY
-  if (link.capacityMbps >= MAX_CAPACITY)
-    return (
-      <p>
-        El cable ya tiene la capacidad máxima. En Demandas, mové uno de los envíos a otro segundo
-        para que no coincidan.
-      </p>
-    )
+  const canExpand = link.capacityMbps < MAX_CAPACITY
   return (
     <div className="prevention">
       <div className="test-heading">
@@ -184,9 +200,15 @@ export function PreventionPanel(props: Props) {
         Prueba en una copia · {t + 1}–{t + HORIZON} s
       </div>
       <p>
-        Con {number(capacity)} Mbps la carga actual bajaría al{' '}
-        {percent(link[direction].demand / capacity)}. Simulamos los envíos y eventos programados sin
-        modificar tu red.
+        {canExpand ? (
+          <>
+            Con {number(capacity)} Mbps la carga actual bajaría al{' '}
+            {percent(link[direction].demand / capacity)}.{' '}
+          </>
+        ) : (
+          <>Capacidad máxima. Si no hay desvío, espaciá los envíos en Demandas. </>
+        )}
+        Simulación con el tráfico programado. Tu red sigue igual hasta aplicar.
       </p>
       <Simulation
         key={capacity}
@@ -194,36 +216,38 @@ export function PreventionPanel(props: Props) {
         capacity={capacity}
         pending={Number(input) !== capacity}
       />
-      <details>
-        <summary>Probar otra capacidad</summary>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (valid) setCapacity(Number(input))
-          }}
-        >
-          <label>
-            Capacidad (Mbps)
-            <input
-              type="number"
-              min={link.capacityMbps}
-              max={MAX_CAPACITY}
-              step="any"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              required
-            />
-          </label>
-          <button type="submit" className="reset" disabled={!valid || Number(input) === capacity}>
-            Probar
-          </button>
-        </form>
-        {!valid && (
-          <p>
-            Ingresá más de {number(link.capacityMbps)} y hasta {number(MAX_CAPACITY)} Mbps.
-          </p>
-        )}
-      </details>
+      {canExpand && (
+        <details>
+          <summary>Probar otra capacidad</summary>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (valid) setCapacity(Number(input))
+            }}
+          >
+            <label>
+              Capacidad (Mbps)
+              <input
+                type="number"
+                min={link.capacityMbps}
+                max={MAX_CAPACITY}
+                step="any"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                required
+              />
+            </label>
+            <button type="submit" className="reset" disabled={!valid || Number(input) === capacity}>
+              Probar
+            </button>
+          </form>
+          {!valid && (
+            <p>
+              Ingresá más de {number(link.capacityMbps)} y hasta {number(MAX_CAPACITY)} Mbps.
+            </p>
+          )}
+        </details>
+      )}
     </div>
   )
 }
