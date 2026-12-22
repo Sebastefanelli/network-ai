@@ -60,3 +60,11 @@ class TrainingTests(unittest.TestCase):
         self.assertEqual(leads(loads, np.zeros(45), alarms), [8])
         self.assertEqual(leads(loads, np.zeros(45), ~alarms & alarms), [0])
         self.assertEqual(leads(loads, np.arange(45) // 27, alarms), [])
+
+    def test_recent_signal(self):
+        ramp = np.linspace(.4, .78, 20)
+        steady = np.full(20, .78)
+        x = attributes(np.vstack((ramp, steady)))
+        self.assertGreater(x[0, 14], x[1, 14])
+        self.assertAlmostEqual(x[0, 14], .98)
+        self.assertEqual(x[1, 15], 0)

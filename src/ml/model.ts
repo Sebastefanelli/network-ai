@@ -1,8 +1,29 @@
 import { z } from 'zod'
 import { WINDOW, HORIZON, names } from './windows'
-const vector = z.array(z.number()).length(names.length)
+// Cada bifurcación solo puede consultar un atributo conocido y avanzar en el árbol.
+const leaf = z.tuple([z.number()])
+const branch = z.tuple([
+  z
+    .int()
+    .min(0)
+    .max(names.length - 1),
+  z.number(),
+  z.int(),
+  z.int(),
+])
+const tree = z
+  .array(z.union([leaf, branch]))
+  .min(1)
+  .max(63)
+  .refine((nodes) =>
+    nodes.every(
+      (n, i) =>
+        n.length === 1 ||
+        (i < n[2] && n[2] < nodes.length && i < n[3] && n[3] < nodes.length && n[2] !== n[3]),
+    ),
+  )
 const schema = z.object({
-  version: z.literal(2),
+  version: z.literal(3),
   gain: z.number().positive(),
   offset: z.number(),
   window: z.literal(WINDOW),
@@ -11,12 +32,10 @@ const schema = z.object({
     .array(z.string())
     .length(names.length)
     .refine((values) => names.every((name, i) => name === values[i])),
-  means: vector,
-  scales: z.array(z.number().positive()).length(names.length),
-  coefficients: vector,
+  trees: z.array(tree).min(1).max(400),
   intercept: z.number(),
   threshold: z.number().min(0).max(1),
-  preferred: z.enum(['logistic', 'reference']),
+  preferred: z.enum(['boosted', 'reference']),
 })
 export type Model = z.infer<typeof schema>
 export function parseModel(input: unknown) {
@@ -33,10 +52,16 @@ export async function loadModel() {
   }
 }
 export function probability(model: Model, x: number[]) {
-  const logit = x.reduce(
-    (sum, v, i) => sum + model.coefficients[i] * ((v - model.means[i]) / model.scales[i]),
-    model.intercept,
-  )
+  const values = x.map((v) => Math.round(v * 1e8) / 1e8)
+  let logit = model.intercept
+  for (const nodes of model.trees) {
+    let node = nodes[0]
+    while (node.length === 4) {
+      const [feature, threshold, left, right] = node
+      node = nodes[values[feature] <= threshold ? left : right]
+    }
+    logit += node[0]
+  }
   const score = model.gain * logit + model.offset
   return score >= 0 ? 1 / (1 + Math.exp(-score)) : Math.exp(score) / (1 + Math.exp(score))
 }

@@ -1,3 +1,5 @@
+import { Schedule } from './Schedule'
+import type { Scenario } from '../../domain/scenario'
 import { useState } from 'react'
 import { Radar } from 'lucide-react'
 import type { Snapshot } from '../../engine/simulate'
@@ -10,13 +12,15 @@ import { Report } from './Report'
 import './forecast.css'
 
 type Props = {
+  base: Scenario
+  paused: boolean
   priority?: string
   step: Snapshot
   forecast: Forecast
   model: Model | null | undefined
   name: (id: string) => string
 }
-export function ForecastPanel({ priority, step, forecast, model, name }: Props) {
+export function ForecastPanel({ base, paused, priority, step, forecast, model, name }: Props) {
   const [selection, setSelection] = useState<string>()
   const [choice, setChoice] = useState<Method>()
   const directions = step.links.flatMap((link) =>
@@ -25,6 +29,7 @@ export function ForecastPanel({ priority, step, forecast, model, name }: Props) 
       const key = JSON.stringify([link.id, direction])
       return {
         key,
+        direction,
         title: link.id + ' · ' + name(a) + ' → ' + name(b),
         link,
         metrics: link[direction],
@@ -45,7 +50,7 @@ export function ForecastPanel({ priority, step, forecast, model, name }: Props) 
   const ready = points.length === WINDOW && current?.t === step.t
   const method = model ? (choice ?? model.preferred) : 'reference'
   const risk = ready ? current[method] : null
-  const other = method === 'logistic' ? 'reference' : 'logistic'
+  const other = method === 'boosted' ? 'reference' : 'boosted'
   const title = !link.up
     ? 'Fuera de servicio'
     : !ready
@@ -65,7 +70,7 @@ export function ForecastPanel({ priority, step, forecast, model, name }: Props) 
       <div className="forecast-head">
         <h2>
           <Radar />
-          {model && method === 'logistic' ? 'IA · ' : ''}Pronóstico de saturación
+          {model && method === 'boosted' ? 'IA · ' : ''}Pronóstico de saturación
         </h2>
         <select
           aria-label="Dirección del pronóstico"
@@ -80,13 +85,13 @@ export function ForecastPanel({ priority, step, forecast, model, name }: Props) 
         </select>
       </div>
       <p className="explanation">
-        {method === 'logistic'
-          ? 'La IA usa regresión logística entrenada con tráfico sintético. Analiza 20 s de carga para estimar si este enlace llegará al 100 % en los próximos 10 s.'
+        {method === 'boosted'
+          ? 'La IA usa árboles de decisión entrenados con tráfico sintético. Analiza 20 s de carga para estimar si este enlace llegará al 100 % en los próximos 10 s.'
           : 'La regla de referencia avisa si la carga actual llega al 80 %.'}
         {result && result.observed != null && result[method] !== null && (
           <strong>
             A los {result.t} s {result[method] ? 'hubo alerta' : 'no hubo alerta'}
-            {method === 'logistic' && result.score !== null
+            {method === 'boosted' && result.score !== null
               ? ' (' + percent(result.score) + ' de probabilidad)'
               : ''}
             . {result.observed ? 'El enlace se saturó' : 'El enlace no se saturó'} entre los{' '}
@@ -111,7 +116,7 @@ export function ForecastPanel({ priority, step, forecast, model, name }: Props) 
           <h3>
             {title}
             {ready &&
-              method === 'logistic' &&
+              method === 'boosted' &&
               current.score !== null &&
               ' · ' + percent(current.score)}
           </h3>
@@ -137,7 +142,7 @@ export function ForecastPanel({ priority, step, forecast, model, name }: Props) 
               value={method}
               onChange={(e) => setChoice(e.target.value as Method)}
             >
-              <option value="logistic">Regresión logística</option>
+              <option value="boosted">Árboles calibrados</option>
               <option value="reference">Referencia por umbral</option>
             </select>
           ) : (
@@ -145,19 +150,28 @@ export function ForecastPanel({ priority, step, forecast, model, name }: Props) 
           )}
           <p>
             {model === null ? 'Modelo ausente o incompatible. ' : ''}
-            {method === 'logistic' && model
+            {method === 'boosted' && model
               ? 'Alerta desde ' + percent(model.threshold) + ' de probabilidad.'
               : 'Regla del 80 %.'}{' '}
             Datos sintéticos.
           </p>
           {ready && model && current[other] !== null && (
             <p className="alternative">
-              {other === 'logistic' ? 'Regresión' : 'Regla del 80 %'} ·{' '}
+              {other === 'boosted' ? 'Árboles' : 'Regla del 80 %'} ·{' '}
               {current[other] ? 'Alerta' : 'Sin alerta'}
             </p>
           )}
         </div>
       </div>
+      {paused && step.t < 599 && (
+        <Schedule
+          key={key + step.t}
+          base={base}
+          t={step.t}
+          id={link.id}
+          direction={selected.direction}
+        />
+      )}
       <Log key={key} records={records} method={method} />
       <Report />
     </section>

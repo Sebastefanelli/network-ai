@@ -1,9 +1,23 @@
-import { ArrowRight, Route, Building2, Waypoints, TrendingUp, Layers } from 'lucide-react'
+import {
+  Clapperboard,
+  LibraryBig,
+  ArrowRight,
+  Route,
+  Building2,
+  Waypoints,
+  TrendingUp,
+  Layers,
+} from 'lucide-react'
 import { SymbolDevice } from './Palette'
-import type { Scenario } from '../domain/scenario'
+import studioRaw from '../scenarios/studio.json?raw'
+import libraryRaw from '../scenarios/lan.json?raw'
+import { parseScenario, type Scenario } from '../domain/scenario'
 import { office } from '../scenarios/office'
 import { campus } from '../scenarios/campus'
 import { peak } from '../scenarios/peak'
+
+const studio = parseScenario(studioRaw)
+const library = parseScenario(libraryRaw)
 
 export const emptyNetwork: Scenario = {
   schemaVersion: 1,
@@ -30,6 +44,18 @@ export function examples(branch: Scenario) {
       scenario: peak,
       icon: TrendingUp,
       hint: 'Compará el pronóstico con lo que pasó.',
+    },
+    {
+      key: 'studio',
+      scenario: studio,
+      icon: Clapperboard,
+      hint: '81 % de carga a los 20 s y en aumento.',
+    },
+    {
+      key: 'lan',
+      scenario: library,
+      icon: LibraryBig,
+      hint: 'El mismo 81 %, con tráfico estable.',
     },
   ]
 }

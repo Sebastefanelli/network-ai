@@ -65,7 +65,7 @@ header .wrap .functions {
   padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
 }
 .examples > p {
   font-size: 14px;
@@ -76,7 +76,7 @@ header .wrap .functions {
   display: flex;
   gap: 12px;
   align-items: center;
-  min-height: 84px;
+  min-height: 72px;
   border-top: 1px solid var(--line);
   padding: 10px 0;
 }

@@ -68,7 +68,7 @@ test('tras el corte separa la saturación observada del pronóstico nuevo', () =
 test('oficina distingue el riesgo a 10 s de la demanda presente y no lee el salto futuro', () => {
   const flat = structuredClone(office)
   for (const flow of flat.flows) flow.profile = flow.profile.filter((p) => p.t < 25)
-  for (const [i, score] of [67.09, 67.78, 48.67, 50.82, 52.77, 94.96].entries()) {
+  for (const [i, score] of [48.88, 76.61, 85.65, 91.53, 95.74, 99.07].entries()) {
     const t = i + 20
     const current = run(office, t).highest!
     expect(current).toMatchObject({ id: 'ra', direction: 'forward', alert: true })
@@ -117,4 +117,12 @@ test('anticipa el crecimiento en una red nueva con dos clientes y un cuello comp
   const stable = structuredClone(base)
   stable.flows[1].profile = [{ t: 0, mbps: 120 }]
   expect(run(stable, 22).highest?.alert).toBe(false)
+})
+
+test('con el mismo pasado el riesgo debe coincidir aunque cambie el resultado futuro', () => {
+  const normal = structuredClone(office)
+  for (const f of normal.flows) f.profile = f.profile.filter((p) => p.t < 25)
+  expect(run(normal, 20).highest).toEqual(run(office, 20).highest)
+  expect(simulate(normal, 25).totals.unmet).toBe(0)
+  expect(simulate(office, 25).totals.unmet).toBeGreaterThan(0)
 })

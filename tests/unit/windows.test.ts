@@ -33,8 +33,15 @@ test('atributos causales en orden, desvío poblacional y pendiente por segundo',
     0.35,
     1,
     0,
+    29,
+    19,
+    1,
+    2,
+    0,
+    0,
+    0,
   ])
-  expect(features(Array(20).fill(0))).toEqual([...Array(13).fill(0), 1])
+  expect(features(Array(20).fill(0))).toEqual([...Array(13).fill(0), 1, ...Array(6).fill(0), 21])
   expect(() => features([0])).toThrow()
 })
 test('interrupciones, segundos ausentes y cambio de capacidad invalidan las ventanas y el futuro', () => {
@@ -55,4 +62,10 @@ test('una ruta distinta aguas abajo reinicia solo las direcciones afectadas', ()
   expect(before[0].load).toBe(after[0].load)
   expect(before[0].signature).not.toBe(after[0].signature)
   expect(before[1].signature).toBe(after[1].signature)
+})
+
+test('una rampa sostenida proyecta el cruce sin consultar la demanda futura', () => {
+  const vector = features(Array.from({ length: 20 }, (_, i) => 0.42 + i * 0.02))
+  expect(vector[14]).toBeCloseTo(1)
+  expect(vector[15]).toBe(19)
 })

@@ -2,12 +2,12 @@ import type { Snapshot } from '../engine/simulate'
 import { probability, type Model } from './model'
 import { features, HORIZON, label, observe, sequence, WINDOW, type Observation } from './windows'
 
-export type Method = 'logistic' | 'reference'
+export type Method = 'boosted' | 'reference'
 export type Prediction = {
   t: number
   score: number | null
   reference: boolean
-  logistic: boolean | null
+  boosted: boolean | null
   // Ausente mientras el horizonte está abierto. Nulo si no puede evaluarse.
   observed?: boolean | null
 }
@@ -47,7 +47,7 @@ function update(previous: Track | undefined, point: Observation, model: Model | 
       t,
       score,
       reference: load >= 0.8,
-      logistic: model && score !== null ? score >= model.threshold : null,
+      boosted: model && score !== null ? score >= model.threshold : null,
       ...(t === 599 ? { observed: null } : {}),
     })
   }

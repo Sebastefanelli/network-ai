@@ -61,7 +61,7 @@ export function trialResult(trial: Trial | undefined, step: Snapshot, forecast: 
   if (!link || !track || !prediction || prediction.observed == null) return
   const start = track.points.find((p) => p.t === trial.start)
   const crossing = track.points.find((p) => p.t > trial.start && (p.load ?? 0) >= 1)
-  const warned = prediction.logistic ?? prediction.reference
+  const warned = prediction.boosted ?? prediction.reference
   const lead = warned && (start?.load ?? 1) < 1 && crossing ? crossing.t - trial.start : undefined
   return { link, direction, prediction, lead }
 }

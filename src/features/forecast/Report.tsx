@@ -12,14 +12,14 @@ const metrics = z.object({
   matrix: z.array(z.array(z.int()).length(2)).length(2),
 })
 const predictor = metrics.extend({ ece: z.number(), brier: z.number() })
-const pair = z.object({ reference: metrics, baseline: predictor, logistic: predictor })
+const pair = z.object({ reference: metrics, baseline: predictor, boosted: predictor })
 const episodes = z.object({ count: z.int(), detected: z.int(), atLeastFive: z.int() })
 const schema = z.object({
   synthetic: z.literal(true),
   test: pair,
   unsaturated: pair,
   activeEarly: pair,
-  episodes: z.object({ baseline: episodes, logistic: episodes, reference: episodes }),
+  episodes: z.object({ baseline: episodes, boosted: episodes, reference: episodes }),
 })
 
 export function Report() {
@@ -43,10 +43,10 @@ export function Report() {
         <>
           <h3>¿Cuánto antes avisa?</h3>
           <p>
-            De {report.episodes.logistic.count} episodios, el modelo actual anticipó{' '}
-            {report.episodes.logistic.detected}. En{' '}
-            <strong>{report.episodes.logistic.atLeastFive}</strong> avisó con al menos 5 s de
-            margen.
+            De {report.episodes.boosted.count} episodios, el modelo actual anticipó{' '}
+            {report.episodes.boosted.detected} y el anterior {report.episodes.baseline.detected}. El
+            actual dio al menos 5 s de margen en{' '}
+            <strong>{report.episodes.boosted.atLeastFive}</strong> casos.
           </p>
           <table>
             <thead>
@@ -58,7 +58,7 @@ export function Report() {
               </tr>
             </thead>
             <tbody>
-              {(['reference', 'baseline', 'logistic'] as const).map((key) => {
+              {(['reference', 'baseline', 'boosted'] as const).map((key) => {
                 const method = report.activeEarly[key]
                 return (
                   <tr key={key}>
@@ -88,7 +88,7 @@ export function Report() {
             alertas acertaron.
           </p>
           {(['test', 'unsaturated'] as const).map((group) => {
-            const { reference, baseline, logistic } = report[group]
+            const { reference, baseline, boosted } = report[group]
             const matrix = (m: number[][]) => m.map((row) => row.join(' / ')).join(' · ')
             return (
               <div key={group}>
@@ -110,31 +110,31 @@ export function Report() {
                       <td>Precisión</td>
                       <td>{percent(reference.precision)}</td>
                       <td>{percent(baseline.precision)}</td>
-                      <td>{percent(logistic.precision)}</td>
+                      <td>{percent(boosted.precision)}</td>
                     </tr>
                     <tr>
                       <td>Sensibilidad</td>
                       <td>{percent(reference.recall)}</td>
                       <td>{percent(baseline.recall)}</td>
-                      <td>{percent(logistic.recall)}</td>
+                      <td>{percent(boosted.recall)}</td>
                     </tr>
                     <tr>
                       <td>F1</td>
                       <td>{number(reference.f1)}</td>
                       <td>{number(baseline.f1)}</td>
-                      <td>{number(logistic.f1)}</td>
+                      <td>{number(boosted.f1)}</td>
                     </tr>
                     <tr>
                       <td>Falsas alarmas</td>
                       <td>{number(reference.falseAlarmsPer100)}</td>
                       <td>{number(baseline.falseAlarmsPer100)}</td>
-                      <td>{number(logistic.falseAlarmsPer100)}</td>
+                      <td>{number(boosted.falseAlarmsPer100)}</td>
                     </tr>
                     <tr>
                       <td>Matriz</td>
                       <td>{matrix(reference.matrix)}</td>
                       <td>{matrix(baseline.matrix)}</td>
-                      <td>{matrix(logistic.matrix)}</td>
+                      <td>{matrix(boosted.matrix)}</td>
                     </tr>
                   </tbody>
                 </table>

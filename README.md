@@ -6,18 +6,26 @@ Laboratorio interactivo en español para explorar qué ocurre cuando falla una r
 
 ## Primeros pasos
 
-La primera visita ofrece un lienzo vacío y cuatro escenarios guiados. Si ya hay una red guardada en el navegador, se recupera con su tiempo y sus eventos. Abrí **Funciones** para consultar los recorridos.
+La primera visita ofrece un lienzo vacío y seis escenarios guiados. Si ya hay una red guardada en el navegador, se recupera con su tiempo y sus eventos. Abrí **Funciones** para consultar los recorridos.
 
 - **Probar IA** trabaja sobre la red abierta, incluso si la importaste o la creaste desde cero. Necesitás un cable y una demanda de tráfico. Si no hay demandas se abre el formulario para crear una. Guardala y pulsá el botón de nuevo. El reloj avanza a 5× desde el instante actual. En una red recién abierta se detiene a los 20 s.
-- **Comprobar en 10 s** avanza hasta el final del horizonte y contrasta el pronóstico del mismo sentido del enlace con lo observado. Si se modifica la ruta o capacidad, la predicción puede quedar sin evaluar. El modelo es una regresión logística entrenada con tráfico sintético. Los diagnósticos de IPv4 y de cortes usan reglas.
+- **Comprobar en 10 s** avanza hasta el final del horizonte y contrasta el pronóstico del mismo sentido del enlace con lo observado. Si se modifica la ruta o capacidad, la predicción puede quedar sin evaluar. El modelo combina árboles de decisión y calibra el riesgo con regresión logística sobre tráfico sintético. Los diagnósticos de IPv4 y de cortes usan reglas.
 - **Cortar** está junto a Cable. Tocá cualquier cable o elegilo en la lista para cortarlo. Sobre un enlace caído, la misma herramienta restaura la conexión. Escape cancela la operación.
 - **Ver pronóstico de mi red** muestra el análisis del enlace elegido. Reproducí la simulación para reunir 20 muestras consecutivas. El modelo se ejecuta en el navegador.
 - **Armar una red**. Elegí **Escenarios → Nueva red vacía**. Arrastrá un cliente y un servidor al mapa o elegí cada equipo y tocá dónde ubicarlo. Para usar el teclado, elegí el equipo y pulsá **Configurar**. Seleccioná **Cable**, tocá los dos equipos y guardá el enlace. Con **Demandas** indicá cuántos Mbps enviar.
 - **Modo noche**. Pulsá la luna junto a la ayuda. El sol vuelve al modo claro. La interfaz toma el tema inicial del sistema y recuerda tu elección en el navegador si tiene almacenamiento disponible.
 
+## Probar dos redes con la misma carga
+
+Desde el inicio o **Escenarios**, elegí **Estudio audiovisual** y pulsá **Probar IA**. A los 20 s, Edición y Cámaras suman 162 de 200 Mbps hacia Archivo. La carga es del 81 % y está subiendo. El modelo estima 90,35 % de riesgo. Abrí **Ver pronóstico de mi red → Simular el tráfico programado** para consultar el primer cruce a los 30 s sin avanzar el reloj. Volvé a **Comprobar en 10 s** para ver los 202 Mbps solicitados.
+
+Repetí con **Biblioteca IPv4**. La carga de Router hacia Catálogo es estable en 81 de 100 Mbps. El riesgo estimado es 5,02 % y no hay saturación. Podés editar las dos topologías.
+
+La IA estima probabilidades con el historial disponible. La simulación programada ejecuta los diez pasos siguientes en un worker aparte y utiliza los perfiles y eventos futuros del escenario. Su resultado es exacto para ese programa mientras no se modifique. Si dos programas tienen el mismo pasado y futuros distintos, la IA da el mismo pronóstico y las simulaciones pueden divergir.
+
 ## Cómo leer Red de oficina
 
-De 20 a 24 s se piden 95 de 100 Mbps en Router principal → Switch A. El riesgo a diez segundos varía entre 48,67 % y 67,78 % al cambiar las observaciones recientes. La alerta permanece activa por encima del umbral del 43,23 %. A los 25 s se piden 120 Mbps, se transmiten 100 y el riesgo futuro sube al 94,96 %. Pulsá **Comprobar en 10 s** para ver los 5 s de anticipación del aviso emitido en 20 s.
+De 20 a 24 s se piden 95 de 100 Mbps en Router principal → Switch A. El riesgo a diez segundos varía entre 48,88 % y 95,74 % al cambiar las observaciones recientes. La alerta permanece activa por encima del umbral del 35,24 %. A los 25 s se piden 120 Mbps, se transmiten 100 y el riesgo futuro sube al 99,07 %. Pulsá **Comprobar en 10 s** para ver los 5 s de anticipación del aviso emitido en 20 s.
 
 ## Probar IPv4 en un minuto
 
@@ -63,7 +71,7 @@ En **Sucursal con respaldo**, pulsá **Reproducir** y después **Cortar** junto 
 
 La pregunta de esta prueba es si los usuarios internos y las visitas desde Internet pueden acceder al servidor web al mismo tiempo. Elegí **Red de oficina**. El diagnóstico se actualiza junto al mapa o debajo en el celular.
 
-1. Pulsá **Probar IA**. A los 20 s, las visitas externas piden 20 Mbps y las internas 75 Mbps. Tocá **Riesgo IA** entre Router principal y Switch A. La carga actual es 95 % y la probabilidad estimada de saturación para los próximos 10 s es 67,09 %. Podés probar una ampliación preventiva en el inspector.
+1. Pulsá **Probar IA**. A los 20 s, las visitas externas piden 20 Mbps y las internas 75 Mbps. Tocá **Riesgo IA** entre Router principal y Switch A. La carga actual es 95 % y la probabilidad estimada de saturación para los próximos 10 s es 48,88 %. Podés probar una ampliación preventiva en el inspector.
 2. Para comprobar la predicción, cerrá sin aplicar. Pulsá **Comprobar en 10 s**. A los 25 s el enlace recibe 120 Mbps y admite 100. Al terminar se entregan 155 de 175 Mbps en la red. El registro del pronóstico permite contrastar el aviso de los 20 s.
 3. Elegí **Comparar mejora** y revisá la ampliación a 200 Mbps. Al pulsar **Aplicar** la entrega sube a 175 Mbps. Podés deshacer el cambio.
 4. Para probar el respaldo, reiniciá y cortá el enlace del router a Switch A. El tráfico web pasa por Switch B y el cable entre switches. Revisá la ruta en la tabla de flujos.
@@ -117,7 +125,7 @@ El [worker de análisis](src/worker/analysis.ts) ejecuta a pedido las [recomenda
 
 1. Elegí **Escenarios → Hora pico**, velocidad **5×** y **Reproducir**. La ruta tiene 100 Mbps de capacidad y 10 ms de ida. La demanda inicial de 40 Mbps aumenta 2 Mbps cada segundo hasta 118 Mbps y luego se mantiene.
 2. La primera ventana reúne los segundos 0 a 19. En 19 s el horizonte de 20 a 29 s no contiene saturación. En 20 s el horizonte de 21 a 30 s sí la contiene. La primera saturación ocurre en 30 s.
-3. Pausá al llegar a 30 s y abrí **Registro de pronósticos**. Compará los resultados de 19 y 20 s. Con el artefacto incluido, a los 20 s la regresión estima 59,56 % y alerta con diez segundos de margen. La referencia alerta al observar 80 % de carga y acierta. Cambiá de método para contrastarlos.
+3. Pausá al llegar a 30 s y abrí **Registro de pronósticos**. Compará los resultados de 19 y 20 s. Con el artefacto incluido, a los 20 s el modelo estima 81,19 % y alerta con diez segundos de margen. La referencia alerta al observar 80 % de carga y acierta. Cambiá de método para contrastarlos.
 4. Seleccioná el sentido inverso para ver su historial independiente. Abrí **Resultados en datos sintéticos** para consultar ambos métodos con y sin saturación inicial.
 
 El navegador registra ambas decisiones por sentido durante la corrida. Solo se completa el resultado cuando vence el horizonte. Un cambio de ruta, estado o capacidad interrumpe la ventana y vuelve no evaluables los pronósticos afectados. Los pronósticos sin horizonte completo se cierran como no evaluables al terminar. La bitácora queda en memoria y se inicia otra al reiniciar, reproducir desde cero, cambiar de escenario, editar la estructura o recargar. El JSON del escenario conserva los eventos que permiten repetir la prueba.
@@ -168,7 +176,7 @@ La [vista previa](http://127.0.0.1:4173/network-ai/) requiere un servidor HTTP. 
 
 ### Verificar la entrega · N-10
 
-Playwright prueba Chromium a 390 y 1440 px. El [recorrido de la demo](tests/e2e/demo.spec.ts) comprueba recarga, corte, inspección y recuperación. Las [pruebas de entrega](tests/e2e/delivery.spec.ts) recargan los cuatro escenarios, comprueban que los recursos y los dos workers se sirvan desde la subruta y excluyen los datos de entrenamiento de `dist/`.
+Playwright prueba Chromium a 390 y 1440 px. El [recorrido de la demo](tests/e2e/demo.spec.ts) comprueba recarga, corte, inspección y recuperación. Las [pruebas de entrega](tests/e2e/delivery.spec.ts) recargan los seis escenarios, comprueban que los recursos y los dos workers se sirvan desde la subruta y excluyen los datos de entrenamiento de `dist/`.
 
 Las [pruebas de accesibilidad](tests/e2e/accessibility.spec.ts) incluyen axe, teclado, foco, movimiento reducido, un ancho de 320 px y ampliación al 200 % mediante CSS. Estas comprobaciones tienen alcance limitado. Queda pendiente probar con lectores de pantalla y dispositivos físicos.
 
@@ -200,12 +208,12 @@ Las pruebas de navegador comprueban la vista previa, la aplicación, el deshacer
 | N1 · implementado | Motor, mapa, inspector y recuperación | N-01 a N-06, con N-03 sobre una copia en el motor |
 | N2 · implementado | Editor, worker con ID de corrida, historial de 120 pasos e IndexedDB | N-07, importación atómica y secuencias idénticas a 1× y 5× tras pausas y reinicios |
 | N3 · MVP implementado | Comparador, aplicación reversible, alternativas y resiliencia | N-03 y N-09 desde la interfaz sin modificar la base durante la vista previa |
-| N4 · implementado | Hora pico, datos sintéticos y regresión logística fuera del navegador | N-08, informe independiente, paridad Python/TypeScript en al menos 20 ejemplos con error ≤ 0,00001 y referencia sin modelo |
+| N4 · implementado | Hora pico, datos sintéticos y entrenamiento fuera del navegador | N-08, informe independiente, paridad Python/TypeScript en al menos 20 ejemplos con error ≤ 0,00001 y referencia sin modelo |
 | N5 · implementado localmente | Accesibilidad, regresión y configuración de Pages | N-10 en dos subrutas y navegación con teclado. Publicación manual desde Actions |
 
 El caso de falla ya permite enseñar la diferencia entre conectividad y capacidad. Para evaluar su utilidad, pedir a visitantes nuevos que identifiquen el enlace limitante, cuantifiquen el déficit y propongan una recuperación en menos de dos minutos. Falta medirlo. La prueba de resiliencia cubre 170 retiros individuales en una red sintética con 50 nodos, 120 enlaces y 100 flujos. Queda pendiente medir la fluidez de la interfaz a 5× en dispositivos físicos con esa carga.
 
-En 91.896 ventanas sintéticas, la versión 2 obtuvo F1 global de 0,844 frente a 0,819 del modelo anterior y 0,757 de la regla del 80 %. Con tráfico activo y antes de saturarse, detectó el 49,08 % de los positivos frente a 38,07 % de la anterior. La regla detectó más (73,06 %) con más falsas alarmas. Consultá la [comparación y sus límites](ml/README.md).
+En 185.076 ventanas sintéticas de prueba, la versión 3 obtuvo F1 de 0,903 frente a 0,853 de la regresión anterior y 0,771 de la regla del 80 %. Entre los enlaces con tráfico aún sin saturación, la sensibilidad pasó de 53,04 % a 66,95 %. De 290 episodios, se anticiparon 252 frente a 254 antes. El número de avisos con al menos 5 s de margen pasó de 200 a 235. Consultá la [comparación completa](ml/README.md).
 
 ## Verificar la demo pública
 

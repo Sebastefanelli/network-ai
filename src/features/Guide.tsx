@@ -51,6 +51,13 @@ export function Guide({ close }: { close: () => void }) {
         Demandas para definir cuánto tráfico enviar. En un enlace de 100 Mbps usá el pico de
         ejemplo. Probar IA avanza el reloj sin cambiar tus equipos.
       </p>
+      <h3>Comparar dos redes al 81 %</h3>
+      <p>
+        En Estudio audiovisual y Biblioteca IPv4, pulsá Probar IA. A los 20 s la carga es la misma.
+        En el estudio viene subiendo y en la biblioteca se mantiene estable. En pausa, abrí el
+        pronóstico y elegí Simular el tráfico programado para revisar los próximos segundos sin
+        mover el reloj.
+      </p>
       <h3>Repetir la prueba</h3>
       <p>
         Reproducir desde 0 conserva los eventos. Reiniciar los quita y vuelve a la red base. Exportá
@@ -58,11 +65,11 @@ export function Guide({ close }: { close: () => void }) {
       </p>
       <h3>Comprobar un pronóstico</h3>
       <p>
-        Probar IA simula tu red a 5× y se detiene para mostrar el riesgo. Usa regresión logística
-        entrenada con tráfico sintético. Con 20 muestras estima si un sentido del enlace se saturará
-        en los próximos 10 s. Elegí Comprobar en 10 s para contrastarlo con lo ocurrido. Los cortes
-        y errores de IP se explican con reglas. Abrí Registro de pronósticos. Cambiá de método para
-        comparar las alertas con lo ocurrido.
+        Probar IA simula tu red a 5× y se detiene para mostrar el riesgo. Combina árboles de
+        decisión y calibra su riesgo con regresión logística. Con 20 muestras estima si un sentido
+        del enlace se saturará en los próximos 10 s. Elegí Comprobar en 10 s para contrastarlo con
+        lo ocurrido. Los cortes y errores de IP se explican con reglas. Abrí Registro de
+        pronósticos. Cambiá de método para comparar las alertas con lo ocurrido.
       </p>
       <h3>Usar el teclado</h3>
       <p>

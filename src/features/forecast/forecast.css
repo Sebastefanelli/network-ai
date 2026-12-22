@@ -167,3 +167,14 @@
   margin-top: 5px;
   color: var(--purple);
 }
+.forecast .schedule [role='status'] {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: light-dark(#ecf8f4, #15322f);
+  color: light-dark(#07594a, #9cecd4);
+  border-radius: 10px;
+}
+.forecast .schedule [role='status'] p {
+  color: inherit;
+  margin-top: 4px;
+}

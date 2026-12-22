@@ -17,6 +17,13 @@ export const names = [
   'projection',
   'linearCrossing',
   'steadyBelow',
+  'trendForecast',
+  'steps',
+  'recentChange',
+  'peakGap',
+  'noise',
+  'curvature',
+  'rampSeconds',
 ] as const
 export type Observation = { key: string; t: number; signature: string; load: number | null }
 
@@ -94,6 +101,11 @@ export function features(loads: number[]) {
   const delta = loads.slice(1).map((x, i) => x - loads[i])
   const variation = delta.slice(-9).reduce((a, b) => a + Math.abs(b), 0) / 9
   const projected = recent + clip(Math.max(growth, (recent - older) / 2), 0, 0.15) * 2.4
+  const last = loads.slice(-10)
+  const trend = last.reduce((v, x, i) => v + (i - 4.5) * x, 0) / 82.5
+  const estimate = last.reduce((a, b) => a + b, 0) / 10 + (HORIZON + 4.5) * trend
+  const meanChange = (current - last[0]) / 9
+  const noise = Math.sqrt(delta.slice(-9).reduce((v, x) => v + (x - meanChange) ** 2, 0) / 9)
   const linear = Math.max(...delta) - Math.min(...delta) < 0.002 && slope > 0.001
   return [
     current,
@@ -110,6 +122,13 @@ export function features(loads: number[]) {
     clip(projected - 0.8, 0, 0.35),
     Number(linear && current + HORIZON * slope >= 1 - 1e-10),
     Number(Math.max(...loads) - Math.min(...loads) < 1e-8 && current < 1),
+    estimate,
+    delta.filter((d) => Math.abs(d) > 1e-8).length,
+    current - last[8],
+    Math.max(...last) - recent,
+    noise,
+    trend - slope,
+    linear ? clip(Math.ceil((1 - current) / slope - 1e-8), 0, 21) : 21,
   ]
 }
 

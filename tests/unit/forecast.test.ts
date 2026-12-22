@@ -8,16 +8,16 @@ import { names } from '../../src/ml/windows'
 const model = {
   gain: 1,
   offset: 0,
-  version: 2 as const,
+  version: 3 as const,
   window: 20 as const,
   horizon: 10 as const,
   names: [...names],
   means: Array(names.length).fill(0),
   scales: Array(names.length).fill(1),
-  coefficients: Array(names.length).fill(0),
+  trees: [[[0] as [number]]],
   intercept: 0,
   threshold: 0.5,
-  preferred: 'logistic' as const,
+  preferred: 'boosted' as const,
 }
 const key = '["ad","forward"]'
 function run(start: number, end: number) {
@@ -28,13 +28,13 @@ function run(start: number, end: number) {
 test('sin historial futuro, no duplica ni reescribe al pausar o cambiar de método', () => {
   const state = run(0, 19)
   const first = state.get(key)!.records[0]
-  expect(first).toEqual({ t: 19, score: 0.5, logistic: true, reference: false })
+  expect(first).toEqual({ t: 19, score: 0.5, boosted: true, reference: false })
   const repeat = advanceForecast(state, simulate(peak, 19), null)
   expect(repeat.get(key)!.records).toEqual([first])
   let result = repeat
   for (let t = 20; t <= 30; t++) result = advanceForecast(result, simulate(peak, t), null)
   const [a, b] = result.get(key)!.records
-  expect(verdict(a, 'logistic')).toBe('Fallida')
+  expect(verdict(a, 'boosted')).toBe('Fallida')
   expect(verdict(a, 'reference')).toBe('Cumplida')
   expect(b).toMatchObject({ t: 20, observed: true, reference: true, score: null })
   expect(first.observed).toBeUndefined()

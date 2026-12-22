@@ -146,12 +146,12 @@ export function Monitor({
               {tested.lead && <strong>Alerta con {tested.lead} s de anticipación</strong>}
               <p>
                 En {trial.start} s{' '}
-                {(tested.prediction.logistic ?? tested.prediction.reference)
+                {(tested.prediction.boosted ?? tested.prediction.reference)
                   ? 'hubo alerta'
                   : 'no hubo alerta'}
                 . {tested.prediction.observed ? 'Se saturó' : 'No se saturó'} en los siguientes 10
                 s. El pronóstico{' '}
-                {(tested.prediction.logistic ?? tested.prediction.reference) ===
+                {(tested.prediction.boosted ?? tested.prediction.reference) ===
                 tested.prediction.observed
                   ? 'acertó'
                   : 'falló'}

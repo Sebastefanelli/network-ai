@@ -47,7 +47,7 @@ export function Log({ records, method }: { records: Prediction[]; method: Method
                   <td>{r.t} s</td>
                   <td>
                     {r[method] === null ? '—' : r[method] ? 'Alerta' : 'Sin alerta'}
-                    {method === 'logistic' && r.score !== null && <> · {percent(r.score)}</>}
+                    {method === 'boosted' && r.score !== null && <> · {percent(r.score)}</>}
                   </td>
                   <td>
                     {r.observed === undefined

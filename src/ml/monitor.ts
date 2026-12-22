@@ -45,14 +45,14 @@ export function diagnose(step: Snapshot, forecast: Forecast) {
         prediction.score !== null &&
         (!highest || prediction.score > highest.score)
       ) {
-        highest = { id, direction, score: prediction.score, alert: prediction.logistic === true }
+        highest = { id, direction, score: prediction.score, alert: prediction.boosted === true }
       }
       const kind =
         load >= 1
           ? 'overload'
-          : prediction?.logistic
+          : prediction?.boosted
             ? 'risk'
-            : prediction?.logistic === null && prediction.reference
+            : prediction?.boosted === null && prediction.reference
               ? 'reference'
               : null
       if (kind) issues.push({ id, direction, kind, load, score: prediction?.score ?? null })

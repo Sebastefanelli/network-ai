@@ -48,7 +48,7 @@ test('el pronóstico se comprueba en Hora pico solo cuando se elige ese escenari
   await expect(page.getByLabel('Tiempo lógico')).toHaveText('30 s', { timeout: 12000 })
   await expect(page.getByRole('button', { name: 'Reproducir', exact: true })).toBeVisible()
   await expect(forecast).toContainText('El pronóstico acertó')
-  await expect(forecast).toContainText('59,56 %')
+  await expect(forecast).toContainText('81,19 %')
   await expect(page.locator('.trial-note')).toContainText('10 s de anticipación')
   await page.getByLabel('Método de pronóstico').selectOption('reference')
   await expect(forecast).toContainText('El pronóstico acertó')

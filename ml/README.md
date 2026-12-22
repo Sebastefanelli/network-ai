@@ -21,41 +21,47 @@ Los datos crudos y el manifiesto se regeneran en `ml/data/` y se excluyen del si
 
 ## Datos y particiones
 
-El [generador](generator.ts) ejecuta el motor TypeScript. Las 60 familias combinan una ruta principal de 1 a 5 enlaces y una alternativa de 2 a 13. Cada familia tiene dos semillas y cada semilla dos variantes de capacidad y eventos. Una cambia la capacidad en 100 s. La otra corta un enlace en 75 s y lo repara en 125 s. Cada corrida dura 180 s y tiene tráfico en ambos sentidos. Las familias 0 a 39 incluyen tendencia, estacionalidad, mesetas, ráfagas y ruido. Las demás incluyen rampas, escalones, descensos y demanda constante. No se usan escenarios de la interfaz para entrenar.
+[El generador](generator.ts) ejecuta el motor del simulador. Las 60 familias iniciales combinan caminos principales y alternativos con tráfico de ida y vuelta, ruido, estacionalidad, ráfagas, mesetas y rampas. Las 60 adicionales combinan de 2 a 9 clientes y de 1 a 8 saltos después de un switch compartido. Incluyen escalones periódicos, ondas con ruido y crecimientos lineales con meseta. Cada familia usa dos semillas con dos variantes de capacidad y eventos. Las corridas duran 180 s. Ningún ejemplo de la interfaz se usa para entrenar.
 
-Se mantienen las 20 familias anteriores y su partición. Cada bloque de 20 asigna las familias en orden (7i + 3) módulo 20 a entrenamiento, validación y prueba en proporción 14/3/3. Ninguna familia o semilla cruza particiones. Las nueve familias de validación ordenadas por ID se alternan entre calibración y selección del umbral, empezando por calibración.
+Cada bloque de 20 familias usa la permutación (7i + 3) módulo 20 y asigna 14, 3 y 3 a entrenamiento, validación y prueba. Ninguna familia o semilla cruza particiones. Las 18 familias de validación ordenadas por ID se alternan entre calibración y selección, empezando por calibración. Se mantienen las particiones originales de la versión 2. Las familias adicionales aportan una comparación nueva con la [versión anterior congelada](baseline.json).
 
 | Uso | Corridas | Ventanas | Positivas |
 |---|---:|---:|---:|
-| Entrenamiento | 168 | 427.872 | 40.722 |
-| Calibración | 20 | 44.872 | 2.530 |
-| Umbral | 16 | 38.240 | 3.620 |
-| Prueba | 36 | 91.896 | 10.684 |
+| Entrenamiento | 336 | 926.736 | 50.834 |
+| Calibración | 36 | 84.272 | 3.583 |
+| Selección de tamaño y umbral | 36 | 98.060 | 5.280 |
+| Prueba | 72 | 185.076 | 12.936 |
+
+Para ajustar los árboles se conservan todas las ventanas con actividad en el historial y una de cada veinte posiciones para las demás. Se ajustan 413.277 ventanas. Validación y prueba conservan todas las observaciones válidas.
 
 ## Método
 
-La versión 2 conserva los seis atributos iniciales de 20 s (carga actual, media, máximo, desvío poblacional, pendiente y diferencia a cinco segundos). Agrega la media de los últimos cinco segundos, crecimiento y aceleración entre bloques de cinco, variación absoluta reciente, cercanía al límite, proyección acotada del crecimiento, cruce proyectado en una rampa uniforme y estabilidad por debajo del límite. El [cálculo en el navegador](../src/ml/windows.ts) solo recibe observaciones pasadas. Los diez segundos posteriores sirven para verificar el resultado.
+El [entrenamiento](train.py) usa HistGradientBoostingClassifier. Cada árbol corrige el puntaje acumulado. Las 21 entradas del [predictor](../src/ml/windows.ts) solo usan las últimas 20 observaciones. A las 14 de la regresión anterior se agregan una proyección lineal sobre diez muestras, cantidad de cambios, último cambio, distancia al máximo reciente, desvío de los incrementos recientes, diferencia de pendientes y segundos proyectados al límite en rampas uniformes. Se redondean a ocho decimales para la evaluación de los cortes. El simulador conserva los valores completos.
 
-El [entrenamiento](train.py) ajusta StandardScaler y LogisticRegression sobre entrenamiento. Una segunda regresión de una variable transforma el puntaje en probabilidad mediante sigmoide con ganancia y desplazamiento estimados sobre calibración. Se maximiza F1 en validación con carga actual menor al 100 %. El umbral resultó 43,23 %. La versión 1 se conserva [sin cambios](baseline.json), incluido su umbral del 43,95 %. La comparación usa las mismas ventanas para ambas y para la regla del 80 %. La interfaz prefiere el método con mayor F1 general entre el modelo actual y la regla.
+Se comparan 30, 60, 90, 120, 160, 200, 280 y 360 árboles de hasta 15 hojas. Para cada candidato se ajusta una sigmoide de calibración sobre su puntaje en las familias de calibración. Se elige por menor error de Brier en validación con tráfico activo y carga inferior al 100 %. Ganaron 360 árboles con 0,01695. La búsqueda se limitó a ese tamaño para mantener la inferencia local liviana. Se maximiza F1 en validación antes de la saturación. El umbral resultó 35,24 %. La prueba se evalúa después de fijar estos parámetros. La regla del 80 % y la regresión logística anterior conservan sus umbrales originales.
 
-## Resultados
+El JSON versión 3 incluye el puntaje inicial, las bifurcaciones (atributo, corte, hijo izquierdo e hijo derecho), las hojas (aporte al puntaje), la ganancia y el desplazamiento de la sigmoide. La exportación usa la representación interna de la versión fijada de scikit-learn. Al actualizar la biblioteca hay que verificar la paridad. El navegador exige índices válidos y recorridos sin ciclos. Un artefacto incompatible deja operativa la regla del 80 %.
+
+## Resultados sobre los mismos datos de prueba
 
 | Enlaces con tráfico y carga menor al 100 % | Sensibilidad | Precisión | F1 | Falsas alarmas por 100 negativos | Brier | Error de calibración |
 |---|---:|---:|---:|---:|---:|---:|
-| Regla del 80 % | 73,06 % | 29,31 % | 0,418 | 25,88 | — | — |
-| Anterior | 38,07 % | 38,95 % | 0,385 | 8,77 | 0,09877 | 4,31 % |
-| Actual | 49,08 % | 47,89 % | 0,485 | 7,84 | 0,08804 | 3,11 % |
+| Regla del 80 % | 74,61 % | 32,14 % | 0,449 | 9,03 | — | — |
+| Regresión anterior | 53,04 % | 52,65 % | 0,528 | 2,74 | 0,03424 | 1,04 % |
+| Árboles calibrados | 66,95 % | 72,44 % | 0,696 | 1,46 | 0,02402 | 0,20 % |
 
-En estas 23.276 ventanas, la nueva versión detectó 1.463 de 2.981 positivos frente a 1.135. El error de calibración esperado (ECE) promedia por cantidad de muestras la diferencia absoluta entre probabilidad media y frecuencia en diez bandas de igual ancho. Brier es el error cuadrático medio de la probabilidad. En ambas métricas es mejor un valor menor. Antes de la calibración, la nueva regresión obtuvo 3,89 % de ECE y 0,08825 de Brier en este subconjunto. En el conjunto completo la calibración por sí sola empeoró ligeramente ambos valores (ECE de 0,93 a 0,98 % y Brier de 0,02566 a 0,02588). Aun así, mejoraron frente al modelo anterior (1,34 % y 0,02847). Las estimaciones intermedias siguen siendo optimistas sobre el riesgo de saturación. En la banda de 45 % a menos de 60 % el modelo actual estimó 52,54 % en promedio y se observó 39,07 %.
+En estas 68.269 ventanas, los árboles detectaron 2.479 de 3.703 positivos frente a 1.964 de la regresión. El error de calibración esperado (ECE) pondera por cantidad de muestras la diferencia absoluta entre probabilidad y frecuencia medias en diez bandas de igual ancho. Brier es el error cuadrático medio de la probabilidad. Menor es mejor en ambos casos. Antes de calibrar los árboles se obtuvo 0,49 % de ECE y 0,02408 de Brier en este subconjunto. Un ECE bajo no garantiza que cada predicción individual sea correcta.
 
-Se midieron también 226 inicios por sentido de enlace con diez segundos previos sin saturación y diez pronósticos evaluables. Se cuenta la primera alerta en ese intervalo. Los episodios omitidos cuentan como cero segundos de aviso.
+Se midieron 290 inicios por sentido de enlace con diez segundos previos sin saturación y diez pronósticos evaluables. Se cuenta la primera alerta en ese intervalo. Los episodios omitidos cuentan como cero segundos de aviso. Un mismo episodio puede aportar varias ventanas positivas. Esto permite mejorar la sensibilidad por ventana y aun así omitir dos episodios más.
 
 | Método | Detectados | Aviso de al menos 5 s | Margen medio |
 |---|---:|---:|---:|
-| Regla | 209 | 199 | 7,31 s |
-| Anterior | 179 | 76 | 3,85 s |
-| Actual | 193 | 145 | 5,08 s |
+| Regla | 271 | 257 | 7,47 s |
+| Regresión anterior | 254 | 200 | 5,57 s |
+| Árboles calibrados | 252 | 235 | 7,23 s |
 
-El [informe completo](../public/ml/metrics.json) incluye matrices de confusión, todas las ventanas, el subconjunto sin saturación, el de tráfico activo y los resultados separados para las familias originales y adicionales. En las 16.973 ventanas originalmente sin saturación, incluyendo sentidos ociosos, la sensibilidad subió de 37,61 % a 41,46 %, pero las falsas alarmas pasaron de 3,40 a 3,56 por 100 negativos y el ECE de 2,63 a 2,83 %. En las 66.939 ventanas equivalentes de las familias adicionales la sensibilidad pasó de 38,24 % a 51,77 % y las falsas alarmas bajaron de 1,90 a 1,57.
+El [informe](../public/ml/metrics.json) incluye matrices, prevalencia y métricas por subconjunto. Entre las 83.912 ventanas originales sin saturación, la sensibilidad pasó de 49,08 % a 61,46 %. En las 91.583 ventanas equivalentes de las familias nuevas pasó de 69,39 % a 89,61 %. Ambos grupos incluyen sentidos ociosos. El F1 global en las 185.076 ventanas fue 0,903 frente a 0,853 de la regresión y 0,771 de la regla.
 
-Las ventanas se solapan y varios enlaces pueden compartir un mismo flujo. Los conteos no representan ensayos independientes. Todos los resultados son sintéticos. Un salto inesperado sin señales previas puede pasar inadvertido. Las pruebas adicionales en redes creadas a mano están en tests/unit/monitor.test.ts y tests/e2e/monitor.spec.ts.
+## Límites y simulación programada
+
+Las ventanas se solapan y varios enlaces pueden compartir flujos. Las redes son sintéticas y algunas series periódicas son más fáciles de anticipar que el tráfico real. Los escenarios públicos son ejemplos didácticos y se consultaron durante el desarrollo. No forman parte de la prueba independiente. No hay una garantía de acierto ante cambios imprevistos. La vista de tráfico programado ejecuta en otro worker los eventos futuros conocidos durante hasta diez segundos. No participa en el entrenamiento, el pronóstico ni sus métricas.

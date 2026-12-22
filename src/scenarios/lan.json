@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "id": "lan",
+  "advanced": true,
+  "name": "Biblioteca IPv4",
+  "seed": 12346,
+  "events": [],
+  "nodes": [
+    {
+      "id": "a",
+      "name": "Lectura",
+      "kind": "client",
+      "x": 0,
+      "y": 0,
+      "ip": {
+        "kind": "host",
+        "address": "10.5.1.8",
+        "prefix": 24,
+        "gateway": "10.5.1.1"
+      },
+      "up": true
+    },
+    {
+      "id": "b",
+      "name": "Consultas",
+      "kind": "client",
+      "x": 0,
+      "y": 270,
+      "ip": {
+        "kind": "host",
+        "address": "10.5.1.9",
+        "prefix": 24,
+        "gateway": "10.5.1.1"
+      },
+      "up": true
+    },
+    {
+      "id": "s",
+      "name": "Acceso",
+      "kind": "switch",
+      "x": 200,
+      "y": 135,
+      "up": true
+    },
+    {
+      "id": "r",
+      "name": "Router",
+      "kind": "router",
+      "x": 400,
+      "y": 135,
+      "ip": {
+        "kind": "router",
+        "ports": [
+          {
+            "link": "sr",
+            "address": "10.5.1.1",
+            "prefix": 24
+          },
+          {
+            "link": "rd",
+            "address": "10.5.2.1",
+            "prefix": 24
+          }
+        ],
+        "routes": []
+      },
+      "up": true
+    },
+    {
+      "id": "d",
+      "name": "Catálogo",
+      "kind": "server",
+      "x": 600,
+      "y": 135,
+      "ip": {
+        "kind": "host",
+        "address": "10.5.2.7",
+        "prefix": 24,
+        "gateway": "10.5.2.1"
+      },
+      "up": true
+    }
+  ],
+  "links": [
+    {
+      "id": "as",
+      "a": "a",
+      "b": "s",
+      "capacityMbps": 500,
+      "delayMs": 2,
+      "up": true
+    },
+    {
+      "id": "bs",
+      "a": "b",
+      "b": "s",
+      "capacityMbps": 500,
+      "delayMs": 2,
+      "up": true
+    },
+    {
+      "id": "sr",
+      "a": "s",
+      "b": "r",
+      "capacityMbps": 500,
+      "delayMs": 2,
+      "up": true
+    },
+    {
+      "id": "rd",
+      "a": "r",
+      "b": "d",
+      "capacityMbps": 100,
+      "delayMs": 2,
+      "up": true
+    }
+  ],
+  "flows": [
+    {
+      "id": "ad",
+      "from": "a",
+      "to": "d",
+      "profile": [
+        {
+          "t": 0,
+          "mbps": 42
+        }
+      ]
+    },
+    {
+      "id": "bd",
+      "from": "b",
+      "to": "d",
+      "profile": [
+        {
+          "t": 0,
+          "mbps": 39
+        }
+      ]
+    }
+  ]
+}

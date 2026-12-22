@@ -61,7 +61,8 @@ export function LiveForecast({ threshold, step, diagnosis, name, model, rerouted
                 </p>
                 <p>
                   Alerta desde {percent(threshold ?? null)}. Es una estimación con datos sintéticos
-                  y puede exagerar el riesgo intermedio.
+                  y puede fallar ante cambios sin señales previas. En pausa podés comparar con la
+                  simulación del tráfico programado.
                 </p>
               </details>
             </>

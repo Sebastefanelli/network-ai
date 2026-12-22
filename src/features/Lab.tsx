@@ -138,6 +138,8 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
     diagnosis.issues.find((i) => i.kind !== 'down') ?? diagnosis.highest ?? diagnosis.issues[0]
   const forecast = (
     <ForecastPanel
+      base={scenario}
+      paused={!speed}
       key={scenario.id}
       step={step}
       priority={first && JSON.stringify([first.id, first.direction])}

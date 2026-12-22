@@ -47,6 +47,8 @@ test('N-10 recarga todos los escenarios y ejecuta ambos workers sin salir de la 
     ['office', 'Red de oficina', 8],
     ['peak', 'Hora pico', 1],
     ['campus', 'Dos redes con IPv4', 3],
+    ['studio', 'Estudio audiovisual', 3],
+    ['lan', 'Biblioteca IPv4', 4],
     ['empty', 'Mi red', 0],
     ['demo', 'Sucursal con respaldo', 4],
   ] as const) {

@@ -7,7 +7,7 @@ from numpy.lib.stride_tricks import sliding_window_view
 from scipy.special import expit
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, precision_recall_curve
-from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import HistGradientBoostingClassifier
 from threadpoolctl import threadpool_limits
 
 ROOT = Path(__file__).resolve().parent
@@ -15,7 +15,8 @@ DATA = ROOT / "data"
 PUBLIC = ROOT.parent / "public" / "ml"
 WINDOW, HORIZON = 20, 10
 NAMES = ["current", "mean", "max", "std", "slope", "delta5", "recent", "growth",
-         "acceleration", "variation", "near", "projection", "linearCrossing", "steadyBelow"]
+         "acceleration", "variation", "near", "projection", "linearCrossing", "steadyBelow",
+         "trendForecast", "steps", "recentChange", "peakGap", "noise", "curvature", "rampSeconds"]
 
 
 def validate_groups(runs):
@@ -49,11 +50,19 @@ def attributes(history):
     delta = np.diff(history, axis=1)
     linear = (np.ptp(delta, axis=1) < .002) & (slope > .001)
     crossing = linear & (history[:, -1] + HORIZON * slope >= 1 - 1e-10)
+    # Recta de los últimos diez puntos, proyectada al fin del horizonte.
+    last = history[:, -10:]
+    centered = np.arange(10) - 4.5
+    trend = last @ centered / (centered @ centered)
+    estimate = last.mean(axis=1) + (HORIZON + 4.5) * trend
     return np.column_stack((
         history[:, -1], history.mean(axis=1), history.max(axis=1),
         history.std(axis=1), slope, history[:, -1] - history[:, -6],
         recent, growth, np.clip(growth - (previous - older), -.1, .1), variation,
         np.clip(recent - .75, 0, .35), np.clip(projected - .8, 0, .35), crossing, (np.ptp(history, axis=1) < 1e-8) & (history[:, -1] < 1),
+        estimate, (np.abs(delta) > 1e-8).sum(axis=1), last[:, -1] - last[:, -2],
+        last.max(axis=1) - recent, delta[:, -9:].std(axis=1), trend - slope,
+        np.where(linear, np.clip(np.ceil((1-history[:, -1]) / np.maximum(slope, .001) - 1e-8), 0, 21), 21),
     ))
 
 
@@ -110,37 +119,57 @@ def fit(manifest):
     calibration_groups = set(families[::2])
     _, cal_x, cal_y = partition("validation", manifest, calibration_groups.__contains__)
     _, val_x, val_y = partition("validation", manifest, lambda f: f not in calibration_groups)
-    scaler = StandardScaler().fit(train_x)
-    estimator = LogisticRegression(max_iter=2000, tol=1e-10, random_state=42)
-    estimator.fit(scaler.transform(train_x), train_y)
-
-    def logits(x):
-        return estimator.decision_function(scaler.transform(x))
-
-    calibrator = LogisticRegression(alpha=1e-5, tol=1e-10)
-    calibrator.fit(logits(cal_x)[:, None], cal_y)
-    gain = float(calibrator.coef_[0, 0])
-    offset = float(calibrator.intercept_[0])
+    # Limitar la repetición de sentidos sin tráfico, manteniendo todos los activos.
+    keep = (train_x[:, 2] > 0) | (np.arange(len(train_y)) % 20 == 0)
+    estimator = HistGradientBoostingClassifier(
+        max_iter=360, max_leaf_nodes=15, learning_rate=.09, min_samples_leaf=90,
+        l2_regularization=2, early_stopping=False, random_state=42)
+    estimator.fit(np.round(train_x[keep], 8), train_y[keep])
+    cal_stages = estimator.staged_decision_function(np.round(cal_x, 8))
+    val_stages = estimator.staged_decision_function(np.round(val_x, 8))
+    early = val_x[:, 0] < 1
+    active = early & (val_x[:, 0] > 0)
+    candidates = []
+    for size, (cal, val) in enumerate(zip(cal_stages, val_stages), 1):
+        if size not in (30, 60, 90, 120, 160, 200, 280, 360):
+            continue
+        calibrator = LogisticRegression(alpha=1e-5, tol=1e-10)
+        calibrator.fit(cal.reshape(-1, 1), cal_y)
+        gain = float(calibrator.coef_[0, 0])
+        offset = float(calibrator.intercept_[0])
+        scores = expit(gain * val.ravel() + offset)
+        error = calibration(val_y[active], scores[active])["brier"]
+        candidates.append((error, size, gain, offset, scores))
+    _, size, gain, offset, scores = min(candidates)
     if gain <= 0:
         raise ValueError("Calibración no creciente")
+    cutoff = threshold(val_y[early], scores[early])
+    # El exportador de sklearn 1.10 usa los árboles de la versión fijada en requirements.txt.
+    estimator._predictors = estimator._predictors[:size]
+
+    def logits(x):
+        return estimator.decision_function(np.round(x, 8))
 
     def predict(x):
         return expit(gain * logits(x) + offset)
 
-    scores = predict(val_x)
-    early = val_x[:, 0] < 1
-    cutoff = threshold(val_y[early], scores[early])
+    trees = []
+    for (tree,) in estimator._predictors:
+        trees.append([[float(n["value"])] if n["is_leaf"] else
+                      [int(n["feature_idx"]), float(n["num_threshold"]),
+                       int(n["left"]), int(n["right"])] for n in tree.nodes])
     model = dict(
-        version=2, names=NAMES, window=WINDOW, horizon=HORIZON,
-        means=scaler.mean_.tolist(), scales=scaler.scale_.tolist(),
-        coefficients=estimator.coef_[0].tolist(), intercept=float(estimator.intercept_[0]),
+        version=3, names=NAMES, window=WINDOW, horizon=HORIZON,
+        trees=trees, intercept=float(estimator._baseline_prediction[0, 0]),
         gain=gain, offset=offset, threshold=cutoff,
     )
     labels = dict(train=train_y, calibration=cal_y, validation=val_y)
     report = dict(synthetic=True, threshold=cutoff,
                   splits={k: counts(v) for k, v in labels.items()},
                   validationF1=metrics(val_y[early], scores[early] >= cutoff)["f1"])
-    return model, report, predict
+    report["validationBrier"] = {str(n): b for b, n, *_ in candidates}
+    report["fitted"] = counts(train_y[keep])
+    return model, report, predict, logits
 
 
 def counts(y):
@@ -150,8 +179,8 @@ def counts(y):
 def baseline(x):
     # Copia congelada de la versión publicada. No se reajusta su umbral.
     old = json.loads((ROOT / "baseline.json").read_text())
-    z = (x[:, :6] - old["means"]) / old["scales"]
-    return expit(z @ old["coefficients"] + old["intercept"]), old["threshold"]
+    z = (x[:, :14] - old["means"]) / old["scales"]
+    return expit(old["gain"] * (z @ old["coefficients"] + old["intercept"]) + old["offset"]), old["threshold"]
 
 
 def leads(loads, segments, alarms):
@@ -170,7 +199,7 @@ def leads(loads, segments, alarms):
 
 
 def episodes(predict, cutoff):
-    values = dict(baseline=[], logistic=[], reference=[])
+    values = dict(baseline=[], boosted=[], reference=[])
     for line in (DATA / "test.jsonl").read_text().splitlines():
         for stream in json.loads(line)["series"]:
             loads = np.array(stream["loads"], float)
@@ -182,7 +211,7 @@ def episodes(predict, cutoff):
             x = attributes(history)
             previous, limit = baseline(x)
             for key, flags in (("baseline", previous >= limit),
-                               ("logistic", predict(x) >= cutoff),
+                               ("boosted", predict(x) >= cutoff),
                                ("reference", x[:, 0] >= .8)):
                 values[key].extend(leads(loads, segments, flags))
     return {k: dict(count=len(v), detected=int(np.count_nonzero(v)),
@@ -194,14 +223,14 @@ def evaluate(x, y, scores, cutoff):
     previous, old_limit = baseline(x)
     result = dict(reference=metrics(y, x[:, 0] >= .8))
     for key, values, limit in (("baseline", previous, old_limit),
-                               ("logistic", scores, cutoff)):
+                               ("boosted", scores, cutoff)):
         result[key] = {**metrics(y, values >= limit), **calibration(y, values)}
     return result
 
 
 def train():
     manifest = json.loads((DATA / "partitions.json").read_text())
-    model, report, predict = fit(manifest)
+    model, report, predict, logits = fit(manifest)
     # Abrir prueba solo después de fijar el modelo, calibrador y umbral.
     history, x, y = partition("test", manifest)
     scores = predict(x)
@@ -210,20 +239,19 @@ def train():
     for key, mask in (("test", x[:, 0] >= 0), ("unsaturated", x[:, 0] < 1),
                       ("activeEarly", (x[:, 0] > 0) & (x[:, 0] < 1))):
         report[key] = evaluate(x[mask], y[mask], scores[mask], cutoff)
-    for key, include in (("original", lambda f: f < 20), ("new", lambda f: f >= 20)):
+    for key, include in (("original", lambda f: f < 60), ("new", lambda f: f >= 60)):
         _, subset, labels = partition("test", manifest, include)
         early = subset[:, 0] < 1
         pred = predict(subset)
         report[key] = evaluate(subset, labels, pred, cutoff)
         report[key + "Early"] = evaluate(subset[early], labels[early], pred[early], cutoff)
     report["episodes"] = episodes(predict, cutoff)
-    raw = expit(((x - model["means"]) / model["scales"]) @ model["coefficients"]
-                + model["intercept"])
+    raw = expit(logits(x))
     report["uncalibrated"] = calibration(y, raw)
     active = (x[:, 0] > 0) & (x[:, 0] < 1)
     report["uncalibratedActiveEarly"] = calibration(y[active], raw[active])
     full = report["test"]
-    preferred = "logistic" if full["logistic"]["f1"] > full["reference"]["f1"] else "reference"
+    preferred = "boosted" if full["boosted"]["f1"] > full["reference"]["f1"] else "reference"
     report["preferred"] = model["preferred"] = preferred
     # Cubrir también ambas caras del cruce de una rampa y una meseta con tráfico.
     active_indices = np.flatnonzero(x[:, 0] > 0)
@@ -236,7 +264,7 @@ def train():
                   probability=float(score), alert=bool(score >= cutoff))
              for loads, vector, score in zip(checks, vectors, predict(vectors))]
     PUBLIC.mkdir(parents=True, exist_ok=True)
-    write(PUBLIC / "model.json", model)
+    (PUBLIC / "model.json").write_text(json.dumps(model, separators=(",", ":"), allow_nan=False) + "\n")
     write(PUBLIC / "metrics.json", report)
     write(ROOT / "parity.json", cases)
     print(json.dumps(report, indent=2))

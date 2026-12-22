@@ -127,7 +127,7 @@ function forecastText(
     ' de probabilidad de saturarse en los próximos ' +
     HORIZON +
     ' s.' +
-    (best.p.logistic ? ' Revisá qué envíos comparten ese cable.' : '')
+    (best.p.boosted ? ' Revisá qué envíos comparten ese cable.' : '')
   )
 }
 

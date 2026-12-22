@@ -4,13 +4,11 @@ import { parseModel, probability } from '../../src/ml/model'
 const fixture = {
   gain: 1,
   offset: 0,
-  version: 2,
+  version: 3,
   names,
   window: 20,
   horizon: 10,
-  coefficients: Array(names.length).fill(1),
-  means: Array(names.length).fill(0),
-  scales: Array(names.length).fill(1),
+  trees: [[[0, -1, 1, 2], [-1000], [0, 1, 3, 4], [0], [1000]]],
   intercept: 0,
   threshold: 0.5,
   preferred: 'reference',
@@ -23,9 +21,9 @@ test('rechaza artefactos incompatibles', () => {
     { names: [...names].reverse() },
     { window: 10 },
     { horizon: 11 },
-    { scales: [0, 1, 1, 1, 1, 1] },
-    { means: [] },
-    { coefficients: [NaN, 1, 1, 1, 1, 1] },
+    { trees: [] },
+    { trees: [[[NaN]]] },
+    { trees: [[]] },
     { intercept: Infinity },
     { threshold: 1.1 },
   ]) {
@@ -38,4 +36,15 @@ test('sigmoide estable en los extremos', () => {
   expect(probability(model, Array(names.length).fill(0))).toBe(0.5)
   expect(probability(model, Array(names.length).fill(-1000))).toBe(0)
   expect(probability(model, Array(names.length).fill(1000))).toBe(1)
+})
+
+test('un árbol inválido no puede saltar fuera de rango ni volver al mismo nodo', () => {
+  for (const root of [
+    [0, 1, 0, 1],
+    [0, 1, 1, 3],
+    [names.length, 1, 1, 2],
+    [0, Infinity, 1, 2],
+  ]) {
+    expect(parseModel({ ...fixture, trees: [[root, [0], [1]]] })).toBeNull()
+  }
 })
