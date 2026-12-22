@@ -71,7 +71,9 @@ En **Sucursal con respaldo**, pulsá **Reproducir** y después **Cortar** junto 
 
 La pregunta de esta prueba es si los usuarios internos y las visitas desde Internet pueden acceder al servidor web al mismo tiempo. Elegí **Red de oficina**. El diagnóstico se actualiza junto al mapa o debajo en el celular.
 
-1. Pulsá **Probar IA**. A los 20 s, las visitas externas piden 20 Mbps y las internas 75 Mbps. Tocá **Riesgo IA** entre Router principal y Switch A. La carga actual es 95 % y la probabilidad estimada de saturación para los próximos 10 s es 48,88 %. Podés probar una ampliación preventiva en el inspector.
+1. Pulsá **Probar IA**. A los 20 s, las visitas externas piden 20 Mbps y las internas 75 Mbps. La carga actual es 95 % y la probabilidad estimada de saturación para los próximos 10 s es 48,88 %. Tocá **Riesgo IA** en el cable violeta entre Router principal y Switch A o **Probar solución** en el diagnóstico.
+   - La IA estima el riesgo con el historial. Al abrir la prueba, el simulador usa el tráfico y los eventos programados de 21 a 30 s en dos copias. Sin cambios, el cable se satura durante 6 s. Al duplicar la capacidad a 200 Mbps, el pico baja del 120 % al 60 % y la red entrega hasta 20 Mbps más. Abrí **Ver cada segundo** para comparar.
+   - En **Probar otra capacidad**, 120 Mbps todavía llega al límite y 150 Mbps deja el pico en 80 %. Podés aplicar una mejora comprobada y usar **Deshacer**. El resultado depende del programa de esos 10 s y puede cambiar si editás la red.
 2. Para comprobar la predicción, cerrá sin aplicar. Pulsá **Comprobar en 10 s**. A los 25 s el enlace recibe 120 Mbps y admite 100. Al terminar se entregan 155 de 175 Mbps en la red. El registro del pronóstico permite contrastar el aviso de los 20 s.
 3. Elegí **Comparar mejora** y revisá la ampliación a 200 Mbps. Al pulsar **Aplicar** la entrega sube a 175 Mbps. Podés deshacer el cambio.
 4. Para probar el respaldo, reiniciá y cortá el enlace del router a Switch A. El tráfico web pasa por Switch B y el cable entre switches. Revisá la ruta en la tabla de flujos.

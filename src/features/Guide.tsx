@@ -33,9 +33,14 @@ export function Guide({ close }: { close: () => void }) {
       </p>
       <h3>Probar una red con tráfico</h3>
       <p>
-        Elegí Red de oficina en Escenarios y después Probar IA. A los 20 s, tocá Riesgo IA para ver
-        qué envíos comparten el cable. Cerrá sin aplicar, pulsá Comprobar en 10 s y elegí Comparar
-        mejora. Compará los Mbps que llegarían con cada cambio.
+        Elegí Red de oficina y pulsá Probar IA. A los 20 s, tocá Riesgo IA en el cable violeta o
+        Probar solución en el diagnóstico. Vas a ver qué pasaría en los próximos 10 s con y sin la
+        ampliación. En Ver cada segundo, buscá el pico de los 25 s.
+      </p>
+      <p>
+        En Probar otra capacidad, probá 120 Mbps y después 150 Mbps. Con 120 Mbps se llena el cable.
+        Con 150 Mbps queda margen. Podés aplicar el cambio y deshacerlo, o cerrar sin aplicar y
+        pulsar Comprobar en 10 s para ver si se cumple la alerta original.
       </p>
       <h3>Probar una falla</h3>
       <p>

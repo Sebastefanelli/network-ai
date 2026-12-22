@@ -1,3 +1,4 @@
+import { proposedCapacity, MAX_CAPACITY } from '../../engine/prevention'
 import { trialResult, type Trial } from '../../ml/trial'
 import type { Forecast } from '../../ml/forecast'
 import { LiveForecast } from './LiveForecast'
@@ -46,8 +47,15 @@ export function Finding({ issue, link, name }: { issue: Issue; link: LinkResult;
             ) : (
               'La regla del 80 % avisa que queda poco margen.'
             )}{' '}
-            Se piden {number(demand)} de {number(capacity)} Mbps. Probá ampliar el enlace antes de
-            que se llene.
+            Se piden {number(demand)} de {number(capacity)} Mbps.{' '}
+            {capacity >= MAX_CAPACITY ? (
+              'Espaciá los envíos desde Demandas.'
+            ) : (
+              <>
+                Probá ampliar a <strong>{number(proposedCapacity(link))} Mbps</strong> para dejar
+                margen.
+              </>
+            )}
           </>
         )}
       </p>
@@ -64,7 +72,7 @@ type Props = {
   model: boolean
   rerouted: boolean
   playing: boolean
-  inspect: (id: string) => void
+  inspect: (id: string, direction?: Issue['direction']) => void
   trial?: Trial
   forecast: Forecast
 }
@@ -102,14 +110,30 @@ export function Monitor({
               extremos.
             </p>
           ))}
-        {issues.map((issue) => (
-          <div key={JSON.stringify([issue.id, issue.direction])}>
-            <Finding issue={issue} name={name} link={step.links.find((l) => l.id === issue.id)!} />
-            <button className="detail" onClick={() => inspect(issue.id)}>
-              Revisar enlace {issue.id} · {badges[issue.kind]}
-            </button>
-          </div>
-        ))}
+        {issues.map((issue) => {
+          const link = step.links.find((l) => l.id === issue.id)!
+          return (
+            <div key={JSON.stringify([issue.id, issue.direction])}>
+              <Finding issue={issue} name={name} link={link} />
+              {issue.kind === 'risk' && link.capacityMbps < MAX_CAPACITY ? (
+                <button
+                  className="try-prevention"
+                  aria-haspopup="dialog"
+                  onClick={() => inspect(issue.id, issue.direction)}
+                >
+                  Probar solución{' '}
+                  <span className="sr-only">
+                    enlace {issue.id} · {issue.direction === 'forward' ? 'ida' : 'vuelta'}
+                  </span>
+                </button>
+              ) : (
+                <button className="detail" onClick={() => inspect(issue.id)}>
+                  Revisar enlace {issue.id} · {badges[issue.kind]}
+                </button>
+              )}
+            </div>
+          )
+        })}
         {!issues.length && !disconnected && (
           <p>
             {noDemand

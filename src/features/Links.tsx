@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { PreventionPanel } from './forecast/PreventionPanel'
 import { Finding } from './forecast/Monitor'
 import { CapacityTrial } from './forecast/CapacityTrial'
 import type { Issue } from '../ml/monitor'
@@ -77,6 +79,7 @@ export function Links({
 }
 
 export function Inspector({
+  initialDirection,
   link,
   name,
   close,
@@ -89,6 +92,7 @@ export function Inspector({
   apply,
   compare,
 }: {
+  initialDirection?: Issue['direction']
   issues: Issue[]
   base: Scenario
   step: Snapshot
@@ -100,7 +104,10 @@ export function Inspector({
   edit: () => void
   blocked: boolean
 } & Props) {
-  const direction = issues[0]?.direction
+  const risks = issues.filter((issue) => issue.kind === 'risk')
+  const [chosen, choose] = useState(initialDirection)
+  const risk = risks.find((issue) => issue.direction === chosen) ?? risks[0]
+  const direction = risk?.direction ?? issues[0]?.direction
   const [from, to] = direction === 'reverse' ? [link.b, link.a] : [link.a, link.b]
   const contributors = step.flows
     .map((f) => ({ ...f, path: f.partial ?? f.path }))
@@ -117,6 +124,32 @@ export function Inspector({
       {issues.map((issue) => (
         <Finding key={issue.direction} issue={issue} link={link} name={name} />
       ))}
+      {risks.length > 1 && (
+        <label>
+          Sentido que querés probar
+          <select
+            value={direction}
+            onChange={(e) => choose(e.target.value === 'forward' ? 'forward' : 'reverse')}
+          >
+            <option value="forward">
+              {name(link.a)} → {name(link.b)}
+            </option>
+            <option value="reverse">
+              {name(link.b)} → {name(link.a)}
+            </option>
+          </select>
+        </label>
+      )}
+      {risk && (
+        <PreventionPanel
+          key={risk.direction}
+          base={base}
+          link={link}
+          t={step.t}
+          direction={risk.direction}
+          apply={apply}
+        />
+      )}
       {contributors.length > 0 && direction && (
         <>
           <b>
@@ -132,7 +165,7 @@ export function Inspector({
           </ul>
         </>
       )}
-      {issues[0] && link.up && step.totals.unmet === 0 && (
+      {!risk && issues[0] && link.up && step.totals.unmet === 0 && (
         <CapacityTrial
           base={base}
           step={step}

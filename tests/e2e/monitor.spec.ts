@@ -100,6 +100,14 @@ test('dos redes guiadas al 81 % distinguen crecimiento y carga estable', async (
       rising ? 'Alerta activa' : 'Por debajo del umbral',
     )
     await expect(page.locator('.probability')).toContainText(rising ? '90,35 %' : '5,02 %')
+    const preview = page.locator('#monitor .try-prevention')
+    await expect(preview).toHaveCount(rising ? 1 : 0)
+    if (rising) {
+      await preview.click()
+      await expect(page.locator('.inspector .finding')).toContainText('Switch → Archivo')
+      await expect(page.locator('.peak-load strong')).toHaveText(['101 %', '50,5 %'])
+      await page.keyboard.press('Escape')
+    }
     await page.locator('.schedule summary').click()
     await expect(page.locator('.schedule')).toContainText(
       rising ? 'Saturación a los 30 s' : 'Sin saturación',
@@ -113,4 +121,48 @@ test('dos redes guiadas al 81 % distinguen crecimiento y carga estable', async (
       rising ? '10 s de anticipación' : 'No se saturó',
     )
   }
+})
+
+test('probar una solución preventiva, ajustar capacidad, aplicar y deshacer sin avanzar el reloj', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: /^Red de oficina/ }).click()
+  await button(page, 'Probar IA').click()
+  await expect(page.getByLabel('Tiempo lógico')).toHaveText('20 s', { timeout: 10000 })
+  await expect(page.getByTestId('rf__edge-ra').locator('.risk-halo')).toHaveCount(1)
+  await page.getByRole('button', { name: /^Probar solución/ }).click()
+  const dialog = page.getByRole('dialog')
+  const comparison = dialog.locator('.prevention')
+  await expect(comparison).toContainText('Se evitaría la saturación')
+  await expect(comparison).toContainText('25 s')
+  await expect(comparison).toContainText('20 Mbps más')
+  await expect(comparison.locator('.peak-load strong')).toHaveText(['120 %', '60 %'])
+  await dialog.screenshot({ path: test.info().outputPath('prevencion.png') })
+  await comparison.getByText('Ver cada segundo').click()
+  const rows = comparison.getByRole('table').locator('tbody tr')
+  await expect(rows).toHaveCount(10)
+  await expect(rows.nth(4).locator('td')).toHaveText(['25 s', '120 %', '60 %'])
+  await comparison.getByText('Ver cada segundo').click()
+  await comparison.getByText('Probar otra capacidad').click()
+  await comparison.getByLabel('Capacidad (Mbps)').fill('120')
+  await expect(button(page, 'Aplicar 200 Mbps')).toBeDisabled()
+  await button(page, 'Probar').click()
+  await expect(comparison).toContainText('La ampliación no alcanza')
+  await expect(comparison.getByRole('button', { name: /Aplicar/ })).toHaveCount(0)
+  await comparison.getByLabel('Capacidad (Mbps)').fill('150')
+  await button(page, 'Probar').click()
+  await expect(comparison.locator('.peak-load strong')).toHaveText(['120 %', '80 %'])
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+  expect(audit.violations.map((v) => v.id)).toEqual([])
+  await button(page, 'Aplicar 150 Mbps').click()
+  await expect(page.getByLabel('Tiempo lógico')).toHaveText('20 s')
+  await expect(page.locator('.wire-label.risk')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Inspeccionar enlace ra ·/ })).toContainText('150')
+  await button(page, 'Deshacer').click()
+  await expect(page.locator('.wire-label.risk')).toHaveCount(1)
+  await page.locator('.wire-label.risk').click()
+  await expect(comparison).toContainText('Se evitaría la saturación')
+  await page.keyboard.press('Escape')
+  await expect(page.getByLabel('Tiempo lógico')).toHaveText('20 s')
 })

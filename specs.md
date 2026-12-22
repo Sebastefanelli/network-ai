@@ -93,6 +93,8 @@ Por cada segundo lógico `t`, producir un resultado inmutable con tiempo, rutas 
 
 ### Recomendaciones y resiliencia
 
+Antes de la saturación, destacar cada enlace con alerta de IA en el mapa e indicar el sentido en el diagnóstico. Desde ambos, ofrecer una prueba de ampliación en una copia, inicialmente al doble de capacidad hasta el máximo permitido. Permitir probar otros valores. Comparar carga por segundo, pico, instante de saturación y entrega de la red en los siguientes 10 s sin mover el reloj. Solo esta simulación a pedido puede consultar el programa futuro para evaluar la propuesta. Si hay cortes, el riesgo no se materializa o la ampliación no evita el límite, explicarlo y omitir la acción de aplicar en la prueba. Advertir sobre otros problemas que persisten. Aplicar a pedido como evento reversible.
+
 Al detectar exceso de demanda, probar en copias cada duplicación individual de capacidad saturada y cada reparación de un enlace caído. Clasificar por mejora en Mbps entregados, luego por menor retardo medio ponderado por caudal y finalmente por ID. En la demo, el acceso directo «Comparar mejora» selecciona la ampliación de ac para estudiar la falla sin reparar ab. El listado completo también muestra la reparación de ab. Excluir cambios sin mejora y explicar empates. Para una ruta alternativa, excluir temporalmente un enlace de la ruta actual, recalcular y comparar los caminos únicos resultantes. Mostrar por separado las opciones que requieren modificar la política de enrutamiento.
 
 Para evaluar puntos únicos de falla, retirar cada componente activo por separado en una copia. Listar qué flujos previamente conectados quedarían aislados y su demanda afectada. Diferenciar aislamiento de reducción de capacidad. Ejecutar este análisis a pedido.
@@ -135,6 +137,7 @@ Para evaluar puntos únicos de falla, retirar cada componente activo por separad
 | N-18 | Probar IA en Red de oficina | Separar carga actual del riesgo a 10 s. La alerta sigue activa entre 20 y 25 s con el modelo publicado. |
 | N-19 | Comparar el modelo anterior congelado, el nuevo y la regla en las mismas redes y en redes nuevas | Medir alertas tempranas, falsas alarmas, calibración y segundos de anticipación. Mostrar el margen al comprobar una alerta anterior al primer cruce. |
 | N-20 | Abrir Estudio audiovisual y Biblioteca IPv4 desde la app | A los 20 s ambas tienen 81 % de carga. Avisar del crecimiento solo en el estudio. La simulación programada muestra el cruce en 30 s y conserva el reloj en 20 s. |
+| N-21 | Probar solución desde el aviso de Red de oficina a los 20 s | El mapa señala Router principal → Switch A. En 21–30 s, 200 Mbps reduce el pico del 120 % al 60 % y evita 6 s de saturación. Con 120 Mbps persiste el límite. Con 150 Mbps el pico es 80 %. Aplicar y deshacer conserva el reloj. |
 
 ## 8. Plan de desarrollo y salida
 

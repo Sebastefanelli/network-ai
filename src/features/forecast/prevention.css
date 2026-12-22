@@ -1,0 +1,113 @@
+.prevention {
+  font-size: 14px;
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid light-dark(#dcd1f9, #52427c);
+  background: light-dark(#faf9ff, #211d39);
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.prevention .test-heading,
+.prevention-verdict strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+}
+.prevention svg {
+  flex-shrink: 0;
+}
+.prevention .test-heading,
+.prevention summary {
+  color: light-dark(#5935ab, #d7c8ff);
+}
+.prevention-verdict {
+  margin: 12px 0;
+  border-radius: 9px;
+  padding: 11px;
+  background: light-dark(#fff2da, #422e1d);
+  color: light-dark(#823e00, #ffcf87);
+}
+.prevention-verdict[data-success='true'] {
+  background: light-dark(#e2f7ef, #12382f);
+  color: light-dark(#075b46, #89efcb);
+}
+.prevention-verdict p {
+  color: inherit;
+  margin-top: 5px;
+}
+.peak-load {
+  display: grid;
+  grid-template-columns: 6em 1fr 5.5em;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.peak-load strong {
+  text-align: right;
+}
+.peak-load div {
+  height: 9px;
+  background: light-dark(#e5e2ef, #494363);
+  border-radius: 8px;
+  position: relative;
+}
+.peak-load i {
+  display: block;
+  height: 100%;
+  background: light-dark(#088565, #55dcbb);
+  border-radius: inherit;
+}
+.peak-load b {
+  position: absolute;
+  width: 2px;
+  top: -3px;
+  bottom: -3px;
+  background: currentColor;
+}
+.peak-load i[data-full='true'] {
+  background: light-dark(#c15408, #ffb266);
+}
+.peak-comparison small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.prevention summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 600;
+}
+.prevention .action {
+  margin: 4px 0;
+}
+.prevention form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.prevention input {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  padding: 10px;
+  margin-top: 4px;
+}
+.prevention form .reset {
+  width: auto;
+}
+.prevention th,
+.prevention td {
+  padding: 6px 2px;
+  font-size: 13px;
+  text-align: right;
+  white-space: normal;
+}
+.prevention th:first-child,
+.prevention td:first-child {
+  text-align: left;
+}
+.prevention td[data-full='true'] {
+  color: light-dark(#963f00, #ffc777);
+  font-weight: 700;
+}

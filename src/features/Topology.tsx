@@ -75,6 +75,7 @@ function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: 
   const path = cablePath(x, y, u, v, size)
   return (
     <>
+      {issue?.kind === 'risk' && <path d={path} className="risk-halo" aria-hidden="true" />}
       <BaseEdge id={id} path={path} className={'wire ' + tone + trace} />
       {hop && <Echo key={hop.leg} path={path} hop={hop} />}
       <Packets
@@ -86,6 +87,7 @@ function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: 
       <EdgeLabelRenderer>
         <button
           data-tight={(Math.abs(y - v) < 32 && Math.abs(u - x) < 116 && !dense) || undefined}
+          title={issue?.kind === 'risk' ? 'Riesgo de saturación · Probar solución' : undefined}
           data-flight={!!hop}
           className={'wire-label nodrag nopan ' + tone + (selected ? ' selected' : '')}
           onClick={(event) => {
@@ -106,6 +108,7 @@ function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: 
             </>
           ) : issue ? (
             <>
+              {issue.kind === 'risk' && <span className="sr-only">Probar solución · </span>}
               <strong className="signal">{badges[issue.kind]}</strong>
               <span>{Math.round((issue.kind === 'risk' ? issue.score : issue.load)! * 100)} %</span>
             </>
@@ -323,6 +326,9 @@ export function Topology({
   }))
   const dense = nodes.length >= 7
   const alerts = new Map([...issues].reverse().map((issue) => [issue.id, issue]))
+  // Un aviso preventivo también es accionable si el otro sentido ya se saturó.
+  for (const issue of issues)
+    if (issue.kind === 'risk' && alerts.get(issue.id)?.kind !== 'risk') alerts.set(issue.id, issue)
   const edges: Wire[] = links.map((link) => ({
     id: link.id,
     source: link.a,

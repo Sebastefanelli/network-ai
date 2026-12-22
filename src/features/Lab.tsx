@@ -44,6 +44,7 @@ import './lab.css'
 export function Lab({ scenario: example }: { scenario: Scenario }) {
   const lab = useLab(emptyNetwork)
   const { scenario, step, speed, change, command, setError } = lab
+  const [direction, setDirection] = useState<'forward' | 'reverse'>()
   const [selected, select] = useState<string | null>(null)
   const [editor, setEditor] = useState<Selection>()
   const [ipId, showIp] = useState<string>()
@@ -67,7 +68,8 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
   function name(id: string) {
     return scenario.nodes.find((n) => n.id === id)?.name ?? id
   }
-  function inspect(id: string) {
+  function inspect(id: string, direction?: 'forward' | 'reverse') {
+    setDirection(direction)
     lab.pauseForInspection()
     select(id)
   }
@@ -430,6 +432,7 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
         )}
         {current && (
           <Inspector
+            initialDirection={direction}
             issues={diagnosis.issues.filter((issue) => issue.id === current.id)}
             base={scenario}
             step={step}

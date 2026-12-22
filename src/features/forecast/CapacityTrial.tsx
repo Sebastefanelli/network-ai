@@ -1,6 +1,7 @@
 import { record } from '../../domain/edit'
 import type { Scenario, NetworkEvent } from '../../domain/scenario'
 import { simulate, type Snapshot, type LinkResult } from '../../engine/simulate'
+import { proposedCapacity } from '../../engine/prevention'
 import { compare } from '../../engine/recommendations'
 import { Effects } from '../analysis/Comparison'
 import { number, percent } from '../status'
@@ -15,8 +16,8 @@ type Props = {
   apply: (event: NetworkEvent) => void
 }
 export function CapacityTrial({ base, step, link, issue, name, apply }: Props) {
-  const capacityMbps = link.capacityMbps * 2
-  if (capacityMbps > 100000)
+  const capacityMbps = proposedCapacity(link)
+  if (capacityMbps === link.capacityMbps)
     return <p>Duplicar superaría el límite. Probá espaciar los envíos en Demandas.</p>
   const event = { kind: 'capacity', id: link.id, capacityMbps, t: step.t } as const
   const copy = simulate(record(base, event), step.t)
