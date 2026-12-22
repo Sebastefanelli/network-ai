@@ -1,3 +1,4 @@
+import { branch, switchWire } from './helpers'
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
@@ -16,10 +17,10 @@ async function audit(page: Page, state: string) {
 test('accesibilidad del laboratorio, inspector, edición, análisis y pronóstico', async ({
   page,
 }) => {
-  await page.goto('./')
+  await branch(page)
   await expect(page.locator('.wire-label')).toHaveCount(4)
   await audit(page, 'inicio')
-  await button(page, 'Cortar enlace principal').click()
+  await switchWire(page)
   await audit(page, 'respaldo')
   await button(page, 'Ver cuello de botella').click()
   await audit(page, 'inspector')
@@ -40,7 +41,9 @@ test('accesibilidad del laboratorio, inspector, edición, análisis y pronóstic
 test('Tab y Enter permiten saltar al listado, inspeccionar y recuperar el foco', async ({
   page,
 }) => {
-  await page.goto('./')
+  await branch(page)
+  await expect(page.getByRole('status')).toHaveText('Guardado local')
+  await page.reload()
   await expect(button(page, 'Equipos')).toBeVisible()
   for (const text of ['Ir al laboratorio', 'Ir al resumen', 'Ir a los enlaces']) {
     await page.keyboard.press('Tab')
@@ -72,11 +75,11 @@ test('Tab y Enter permiten saltar al listado, inspeccionar y recuperar el foco',
   await expect(page.getByRole('dialog', { name: 'Enlace', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(row).toBeFocused()
-  await button(page, 'Restaurar enlace principal').press('Enter')
+  await switchWire(page)
   await expect(page.getByRole('complementary')).toContainText('80 / 80 Mbps')
 })
 test('el editor permite mover y conectar con el teclado', async ({ page }) => {
-  await page.goto('./')
+  await branch(page)
   await button(page, 'Equipos').press('Enter')
   const x = page.getByLabel('Posición X')
   await x.press('ArrowUp')
@@ -98,7 +101,7 @@ test('el editor permite mover y conectar con el teclado', async ({ page }) => {
 
 test('N-10 ancho reducido, ampliación y movimiento reducido', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('./')
+  await branch(page)
   await expect(page.locator('.wire-label')).toHaveCount(4)
   const fits = async () => {
     const widths = await page.evaluate(() =>
@@ -115,7 +118,7 @@ test('N-10 ancho reducido, ampliación y movimiento reducido', async ({ page }) 
   }
   await page.setViewportSize({ width: 320, height: 760 })
   await fits()
-  await button(page, 'Cortar enlace principal').click()
+  await switchWire(page)
   await fits()
   await button(page, 'Ver cuello de botella').click()
   await expect(page.getByRole('dialog')).toContainText('160 %')
@@ -128,22 +131,22 @@ test('N-10 ancho reducido, ampliación y movimiento reducido', async ({ page }) 
   await expect(button(page, 'Aplicar')).toBeVisible()
   await fits()
   await page.keyboard.press('Escape')
-  await button(page, 'Restaurar enlace principal').click()
+  await switchWire(page)
   await page.setViewportSize({ width: 720, height: 480 })
   await page.addStyleTag({ content: 'html {zoom: 2}' })
   await fits()
-  await button(page, 'Cortar enlace principal').click()
+  await switchWire(page)
   await button(page, 'Ver cuello de botella').click()
   await fits()
   await page.keyboard.press('Escape')
-  await button(page, 'Restaurar enlace principal').click()
+  await switchWire(page)
   await expect(page.getByRole('complementary')).toContainText('10 ms')
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
 })
 test('la guía pausa el reloj y conserva el foco al cerrar', async ({ page }) => {
-  await page.goto('./')
+  await branch(page)
   await button(page, 'Reproducir').click()
-  const guide = button(page, 'Guía del laboratorio')
+  const guide = button(page, 'Funciones')
   await guide.press('Enter')
   await expect(page.getByRole('dialog')).toContainText('Usar el teclado')
   await audit(page, 'guía')
@@ -154,13 +157,13 @@ test('la guía pausa el reloj y conserva el foco al cerrar', async ({ page }) =>
 
 test('modo noche persistente y contraste en mapas y diálogos', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('./')
+  await branch(page)
   await button(page, 'Activar modo noche').click()
   await page.reload()
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
   await audit(page, 'noche')
   await page.screenshot({ path: test.info().outputPath('noche.png') })
-  await button(page, 'Cortar enlace principal').click()
+  await switchWire(page)
   await button(page, 'Ver cuello de botella').click()
   await audit(page, 'inspector')
   await page.keyboard.press('Escape')

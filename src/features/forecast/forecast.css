@@ -159,26 +159,6 @@
   font-weight: 600;
   color: light-dark(#45386d, var(--night-violet));
 }
-.ai-entry {
-  display: flex;
-  align-items: center;
-  gap: 6px 16px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-  font-size: 14px;
-}
-.ai-entry button {
-  background: light-dark(#ede7ff, #35295b);
-  color: light-dark(#5029a3, #dbcdff);
-  border-radius: 8px;
-  min-height: 38px;
-  padding: 8px 12px;
-}
-.ai-entry a {
-  color: var(--blue);
-  text-underline-offset: 3px;
-  padding-block: 8px;
-}
 .forecast .explanation {
   padding: 14px 20px 0;
 }
@@ -186,10 +166,4 @@
   display: block;
   margin-top: 5px;
   color: var(--purple);
-}
-@container (max-width:400px) {
-  .ai-entry {
-    font-size: 13px;
-    gap: 4px 10px;
-  }
 }

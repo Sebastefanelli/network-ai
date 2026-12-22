@@ -1,3 +1,4 @@
+import { EmptyMap } from './Start'
 import { Echo, PingPanel, usePing } from './traffic/Ping'
 import type { Hop } from '../engine/ping'
 import type { Forecast } from '../ml/forecast'
@@ -127,6 +128,7 @@ const edgeTypes = { wire: WireView }
 const fit = { padding: 0.25, maxZoom: 1.25 }
 type Diagram = ReactFlowInstance<Device, Wire>
 export function Topology({
+  toggleLink,
   configureIp,
   probing,
   forecast,
@@ -146,6 +148,7 @@ export function Topology({
   time,
 }: {
   configureIp: (id: string) => void
+  toggleLink: (link: LinkResult) => void
   probing: boolean
   forecast: Forecast
   scenario: Scenario
@@ -214,7 +217,18 @@ export function Topology({
   const size = compact ? 52 : 70
   const [tool, setTool] = useState<Tool>()
   const [origin, setOrigin] = useState<string>()
+  const [cutting, cut] = useState(false)
+  const blocked = (link: LinkResult) =>
+    scenario.nodes.some((n) => !n.up && (link.a === n.id || link.b === n.id))
+  function activate(id: string) {
+    if (!cutting) return inspect(id)
+    const link = links.find((l) => l.id === id)!
+    cut(false)
+    if (blocked(link)) return inspect(id)
+    toggleLink(link)
+  }
   function choose(next?: Tool) {
+    cut(false)
     if (next && !paused) pause()
     setOrigin(undefined)
     setTool(next)
@@ -222,20 +236,21 @@ export function Topology({
   useEffect(() => {
     setTool(undefined)
     setOrigin(undefined)
+    cut(false)
   }, [base, selected, probing])
   useEffect(() => {
-    if (!paused) {
+    if (!paused && !cutting) {
       setTool(undefined)
       setOrigin(undefined)
       return
     }
-    if (!tool) return
+    if (!tool && !cutting) return
     function cancel(e: KeyboardEvent) {
       if (e.key === 'Escape') choose()
     }
     window.addEventListener('keydown', cancel)
     return () => window.removeEventListener('keydown', cancel)
-  }, [tool, paused])
+  }, [tool, paused, cutting])
   function configure(selection: Selection) {
     choose()
     edit(selection)
@@ -314,7 +329,7 @@ export function Topology({
       issue: alerts.get(link.id),
       dense,
       link,
-      inspect: () => inspect(link.id),
+      inspect: () => activate(link.id),
       selected: selected === link.id,
     },
   }))
@@ -343,6 +358,12 @@ export function Topology({
         />
       ) : (
         <Palette
+          cutting={cutting}
+          cut={() => {
+            choose()
+            cut(!cutting)
+          }}
+          wired={links.length > 0}
           tool={tool}
           source={scenario.nodes.find((n) => n.id === origin)?.name}
           count={nodes.length}
@@ -365,6 +386,7 @@ export function Topology({
         ref={container}
         className={
           'diagram' +
+          (cutting ? ' cutting' : '') +
           (probing ? ' probing' : '') +
           (dense ? ' dense' : '') +
           (compact ? ' compact' : '') +
@@ -392,7 +414,7 @@ export function Topology({
               void view.setCenter(center.x, center.y, { zoom: 1 })
             }
           }}
-          aria-label="Diagrama interactivo. Usá Equipos para mover nodos y Conectar para crear enlaces."
+          aria-label="Diagrama interactivo. Usá Equipos para mover nodos y Conectar para crear enlaces. Cortar permite cortar o restaurar cables."
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
@@ -435,11 +457,29 @@ export function Topology({
           zoomOnPinch={false}
           zoomActivationKeyCode={null}
           preventScrolling={false}
-          onEdgeClick={(_, edge) => inspect(edge.id)}
+          onEdgeClick={(_, edge) => activate(edge.id)}
           proOptions={{ hideAttribution: true }}
         >
           <Background gap={19} size={1.25} color="var(--dots)" />
         </ReactFlow>
+        {empty && !tool && <EmptyMap />}
+        {cutting && (
+          <div className="cut-picker">
+            <select aria-label="Elegir enlace" value="" onChange={(e) => activate(e.target.value)}>
+              <option value="" disabled>
+                Elegí un enlace o tocá el cable
+              </option>
+              {links.map((l) => (
+                <option key={l.id} value={l.id} disabled={blocked(l)}>
+                  {blocked(l) ? 'Equipo apagado' : l.up ? 'Cortar' : 'Restaurar'} ·{' '}
+                  {scenario.nodes.find((n) => n.id === l.a)?.name} ↔{' '}
+                  {scenario.nodes.find((n) => n.id === l.b)?.name} ({l.id})
+                </option>
+              ))}
+            </select>
+            <button onClick={() => cut(false)}>Cancelar</button>
+          </div>
+        )}
         <div className="zoom">
           <button aria-label="Acercar" onClick={() => view?.zoomIn()}>
             <Plus />

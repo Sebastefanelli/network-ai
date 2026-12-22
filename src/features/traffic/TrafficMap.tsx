@@ -7,6 +7,7 @@ import './traffic.css'
 
 type Props = {
   children: (probing: boolean) => ReactNode
+  empty: boolean
   mode: ReactNode
   tools: ReactNode
   change?: RouteChange
@@ -21,6 +22,7 @@ type Props = {
 
 export function TrafficMap({
   children,
+  empty,
   mode,
   tools,
   change,
@@ -35,8 +37,8 @@ export function TrafficMap({
   const map = useRef<HTMLElement>(null)
   const [probing, probe] = useState(false)
   useEffect(() => {
-    if (speed) probe(false)
-  }, [speed])
+    if (speed || empty) probe(false)
+  }, [speed, empty])
   const [packets, show] = useState(true)
   const [preview, setPreview] = useState(false)
   const previous = useRef(change)
@@ -112,13 +114,15 @@ export function TrafficMap({
       {mode}
       <div className="canvas">{children(probing)}</div>
       {change && <RouteNotice change={change} name={name} />}
-      <div className="legend">
-        <span>Ruta activa</span>
-        <span>En reserva</span>
-        <span>Saturado</span>
-        {risk && <span className="risk-key">Riesgo previsto</span>}
-        <span>Caído</span>
-      </div>
+      {!empty && (
+        <div className="legend">
+          <span>Ruta activa</span>
+          <span>En reserva</span>
+          <span>Saturado</span>
+          {risk && <span className="risk-key">Riesgo previsto</span>}
+          <span>Caído</span>
+        </div>
+      )}
       {tools}
     </section>
   )

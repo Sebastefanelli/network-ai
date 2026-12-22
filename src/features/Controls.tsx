@@ -28,7 +28,7 @@ export function Controls({ lab }: { lab: ReturnType<typeof useLab> }) {
       </button>
       <select
         aria-label="Velocidad"
-        value={rate}
+        value={speed || rate}
         onChange={(e) => {
           const value = e.target.value === '1' ? 1 : 5
           setRate(value)

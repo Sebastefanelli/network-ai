@@ -42,19 +42,24 @@ test('N-10 recarga todos los escenarios y ejecuta ambos workers sin salir de la 
   page.on('pageerror', (err) => issues.push(err.message))
   page.on('worker', (w) => workers.push(w.url()))
   await page.goto('./')
+  page.on('dialog', (d) => d.accept())
   for (const [id, name, count] of [
     ['office', 'Red de oficina', 8],
     ['peak', 'Hora pico', 1],
+    ['campus', 'Dos redes con IPv4', 3],
     ['empty', 'Mi red', 0],
     ['demo', 'Sucursal con respaldo', 4],
   ] as const) {
-    page.once('dialog', (d) => d.accept())
     await page.getByLabel('Escenario', { exact: true }).selectOption(id)
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
     await expect(page.getByRole('status')).toHaveText('Guardado local')
     await page.reload()
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
     await expect(page.locator('.wire-label')).toHaveCount(count)
+    if (!count) {
+      await expect(page.getByText('Armá tu red desde cero')).toBeVisible()
+      continue
+    }
     await page.getByRole('button', { name: 'Avanzar un segundo' }).click()
     await expect(page.getByLabel('Tiempo lógico')).toHaveText('1 s')
     if (count) {

@@ -1,3 +1,4 @@
+import { branch, switchWire } from './helpers'
 import { expect, test, type Page } from '@playwright/test'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const stream = (page: Page, id: string) =>
@@ -7,12 +8,12 @@ test('los sobres siguen el cable, cambian de ruta en marcha y respetan la pausa'
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('./')
+  await branch(page)
   const main = stream(page, 'ab')
   const backup = stream(page, 'ac')
   await expect(main).toHaveAttribute('data-mbps', '80')
   await expect(backup).toHaveCount(0)
-  await button(page, 'Ver tráfico').click()
+  await button(page, 'Reproducir').click()
   const packet = main.locator('.packet rect').first()
   const x = async () => (await packet.boundingBox())!.x
   const start = await x()
@@ -35,18 +36,18 @@ test('los sobres siguen el cable, cambian de ruta en marcha y respetan la pausa'
     )
     .toBeLessThan(4)
   await page.screenshot({ path: test.info().outputPath('trafico.png') })
-  await button(page, 'Cortar enlace principal').click()
+  await switchWire(page)
   await expect(main).toHaveCount(0)
   await expect(backup).toHaveAttribute('data-mbps', '50')
   await expect(stream(page, 'cd')).toHaveAttribute('data-mbps', '50')
   await expect(page.locator('.route-notice')).toContainText('Sucursal → Respaldo → Centro de datos')
   await expect(page.locator('.live-forecast')).toContainText('tras el cambio de ruta')
-  await expect(button(page, 'Pausar tráfico')).toBeVisible()
+  await expect(button(page, 'Pausar')).toBeVisible()
   await expect(tick(page)).not.toHaveText('0 s')
-  await button(page, 'Pausar tráfico').click()
+  await button(page, 'Pausar').click()
   await expect(backup.locator('.packet').first()).toHaveCSS('animation-play-state', 'paused')
   await page.locator('.grid').screenshot({ path: test.info().outputPath('desvio.png') })
-  await button(page, 'Restaurar enlace principal').click()
+  await switchWire(page)
   await expect(backup).toHaveCount(0)
   await expect(main).toHaveCount(1)
   await expect(page.locator('.map')).toHaveAttribute('data-motion', 'preview')
@@ -56,24 +57,24 @@ test('los sobres siguen el cable, cambian de ruta en marcha y respetan la pausa'
   await expect(page.locator('.route-notice')).toHaveCount(0)
 })
 test('el diagnóstico del desvío separa la carga actual del riesgo futuro', async ({ page }) => {
-  await page.goto('./')
-  await button(page, 'Cortar enlace principal').click()
+  await branch(page)
+  await switchWire(page)
   await expect(page.locator('#monitor')).toContainText('1/20')
-  await button(page, 'Simular mi red · 20 s').click()
+  await button(page, 'Probar IA').click()
   await expect(tick(page)).toHaveText('20 s', { timeout: 10000 })
   await expect(page.locator('.probability')).toContainText('Sucursal → Respaldo')
   await expect(page.locator('.probability')).toContainText('Alerta activa')
-  await button(page, 'Restaurar enlace principal').click()
+  await switchWire(page)
   await expect(page.locator('.probability')).toHaveCount(0)
 })
 
 test('el corte desde el inspector reanuda la prueba hasta su límite y muestra el sentido inverso', async ({
   page,
 }) => {
-  await page.goto('./')
+  await branch(page)
   page.once('dialog', (d) => d.accept())
-  await button(page, 'Abrir red de oficina').click()
-  await button(page, 'Simular mi red · 20 s').click()
+  await page.getByLabel('Escenario', { exact: true }).selectOption('office')
+  await button(page, 'Probar IA').click()
   await expect(stream(page, 'rb').filter({ has: page.locator('.packet') })).toHaveAttribute(
     'data-direction',
     'reverse',
@@ -84,7 +85,7 @@ test('el corte desde el inspector reanuda la prueba hasta su límite y muestra e
   await expect(stream(page, 'ra')).toHaveCount(0)
   await expect(page.locator('.route-pair')).toHaveCount(2)
   await expect(tick(page)).toHaveText('20 s', { timeout: 9000 })
-  await expect(button(page, 'Ver tráfico')).toBeVisible()
-  await page.getByRole('button', { name: /Restaurar Router principal/ }).click()
+  await expect(button(page, 'Reproducir')).toBeVisible()
+  await switchWire(page, 'ra')
   await expect(stream(page, 'ab')).toHaveCount(0)
 })

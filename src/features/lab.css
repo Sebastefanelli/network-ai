@@ -387,31 +387,6 @@ header .brand {
 main .intro {
   margin: 20px 0 16px;
 }
-main .ai-entry {
-  gap: 6px 12px;
-  margin-top: 8px;
-}
-main .ai-entry a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  text-decoration: none;
-}
-main .ai-entry button,
-main .ai-entry a {
-  border-radius: 7px;
-  min-height: 35px;
-  font-size: 13px;
-}
-main .ai-entry button:first-child {
-  background: var(--surface);
-  color: var(--muted);
-  border: 1px solid var(--line);
-}
-main .ai-entry a:hover {
-  text-decoration: underline;
-}
 main .experiment button {
   padding: 11px 15px;
   font-size: 14px;
@@ -539,15 +514,6 @@ main .live-forecast progress::-moz-progress-bar {
   }
   main .experiment svg {
     flex: none;
-  }
-  main .ai-entry {
-    gap: 6px;
-  }
-  main .ai-entry button {
-    padding: 7px 10px;
-  }
-  main .ai-entry a {
-    display: none;
   }
   main .packet-actions button {
     gap: 4px;

@@ -1,3 +1,4 @@
+import { branch, switchWire } from './helpers'
 import { expect, test, type Page } from '@playwright/test'
 import example from '../../src/scenarios/branch-backup.json' with { type: 'json' }
 import { readFile } from 'node:fs/promises'
@@ -16,7 +17,7 @@ async function exported(page: Page) {
   return JSON.parse(await readFile(await (await download).path(), 'utf8'))
 }
 test.beforeEach(async ({ page }) => {
-  await page.goto('./')
+  await branch(page)
   await expect(clock(page)).toHaveText('0 s')
 })
 
@@ -24,7 +25,7 @@ test('N-07 guarda la base, reproduce los eventos y rechaza referencias rotas', a
   const summary = page.getByRole('complementary')
   await button(page, 'Avanzar un segundo').click()
   await expect(clock(page)).toHaveText('1 s')
-  await button(page, 'Cortar enlace principal').click()
+  await switchWire(page)
   await button(page, 'Ver cuello de botella').click()
   await button(page, 'Editar enlace').click()
   await page.getByLabel('Capacidad (Mbps)').fill('70')
@@ -59,7 +60,7 @@ test('worker real, pausa, velocidad, consulta histórica y reinicio', async ({ p
     .toBeGreaterThanOrEqual(3)
   await button(page, 'Pausar').click()
   const stopped = await clock(page).textContent()
-  await button(page, 'Cortar enlace principal').click()
+  await switchWire(page)
   await page.getByRole('slider').press('Home')
   await expect(page.locator('.timeline p')).toContainText('Entrega 80 Mbps')
   await button(page, 'Volver al presente').click()
@@ -99,7 +100,7 @@ test('edición de nodos y enlaces, borrado en cascada y deshacer', async ({ page
   await expect(page.getByText('Sin ruta', { exact: true })).toBeVisible()
   await button(page, 'Equipos').click()
   await button(page, 'Eliminar equipo').click()
-  await expect(page.getByText('Sin demandas', { exact: true })).toBeVisible()
+  await expect(page.locator('#monitor')).toContainText('Creá una demanda')
   expect(prompts.at(-1)).toContain('ab, ac, l1, f1')
   await button(page, 'Deshacer').click()
   await button(page, 'Equipos').click()
@@ -128,7 +129,8 @@ test('sin IndexedDB sigue en memoria y permite descargar', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', { value: undefined }))
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('almacenamiento local')
-  await button(page, 'Cortar enlace principal').click()
+  await page.getByRole('button', { name: /^Sucursal con respaldo/ }).click()
+  await switchWire(page)
   expect((await exported(page)).events).toHaveLength(1)
 })
 test('arrastrar conserva el retardo y permite centrar el equipo', async ({ page }) => {
@@ -150,7 +152,7 @@ test('escenario vacío, nombre como texto y rechazo por tamaño', async ({ page 
   const empty = { ...example, id: 'empty', name: '<b>Vacío</b>', nodes: [], links: [], flows: [] }
   await upload(page, empty)
   await expect(page.getByRole('heading', { name: empty.name })).toBeVisible()
-  await expect(page.getByText('Sin demandas', { exact: true })).toBeVisible()
+  await expect(page.getByText('Escenarios guiados', { exact: true })).toBeVisible()
   await upload(page, { ...example, name: 'X'.repeat(2 * 1024 * 1024) })
   await expect(page.getByRole('alert')).toContainText('2 MiB')
   expect(await exported(page)).toEqual(empty)

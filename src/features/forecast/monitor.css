@@ -52,17 +52,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.monitor-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.monitor-actions button {
-  padding: 10px;
-  min-height: 42px;
-  font-size: 14px;
-  flex: auto;
-}
 .inspector .finding {
   font-size: 14px;
   margin-top: 12px;

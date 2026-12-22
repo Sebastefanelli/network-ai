@@ -1,8 +1,10 @@
+import { trialResult, type Trial } from '../../ml/trial'
+import type { Forecast } from '../../ml/forecast'
 import { LiveForecast } from './LiveForecast'
-import { Radar, Play } from 'lucide-react'
+import { Radar } from 'lucide-react'
 import type { Diagnosis, Issue } from '../../ml/monitor'
 import type { Snapshot, LinkResult } from '../../engine/simulate'
-import { HORIZON, WINDOW } from '../../ml/windows'
+import { HORIZON } from '../../ml/windows'
 import { number, percent } from '../status'
 import './monitor.css'
 
@@ -61,9 +63,8 @@ type Props = {
   rerouted: boolean
   playing: boolean
   inspect: (id: string) => void
-  compare: () => void
-  edit: () => void
-  run: (t: number) => void
+  trial?: Trial
+  forecast: Forecast
 }
 export function Monitor({
   diagnosis,
@@ -73,16 +74,17 @@ export function Monitor({
   model,
   playing,
   inspect,
-  compare,
-  edit,
-  run,
+  trial,
+  forecast,
 }: Props) {
   const { issues } = diagnosis
-  const stop = Math.min(599, step.t < WINDOW ? WINDOW : step.t + HORIZON)
+
+  const tested = trialResult(trial, step, forecast)
   const noDemand = !step.flows.length
   const disconnected = step.totals.disconnected > 0
   return (
     <section id="monitor" tabIndex={-1} className="card monitor" aria-label="Diagnóstico en vivo">
+      {noDemand && <span id="resumen" tabIndex={-1} />}
       <h2>
         <Radar />
         Diagnóstico en vivo
@@ -119,26 +121,46 @@ export function Monitor({
         model={model}
         rerouted={rerouted}
       />
-      <div className="monitor-actions">
-        {!playing &&
-          (noDemand ? (
-            <button className="action" onClick={edit}>
-              Crear demanda de tráfico
-            </button>
+      {trial && (
+        <div className="trial-note" aria-live="polite">
+          {step.t < trial.stop ? (
+            (playing ? 'Prueba en curso' : 'Prueba en pausa') +
+            ' · ' +
+            step.t +
+            ' de ' +
+            trial.stop +
+            ' s'
+          ) : tested ? (
+            <>
+              <b>
+                {name(tested.direction === 'forward' ? tested.link.a : tested.link.b)} →{' '}
+                {name(tested.direction === 'forward' ? tested.link.b : tested.link.a)}
+              </b>
+              <p>
+                En {trial.start} s{' '}
+                {(tested.prediction.logistic ?? tested.prediction.reference)
+                  ? 'hubo alerta'
+                  : 'no hubo alerta'}
+                . {tested.prediction.observed ? 'Se saturó' : 'No se saturó'} en los siguientes 10
+                s. El pronóstico{' '}
+                {(tested.prediction.logistic ?? tested.prediction.reference) ===
+                tested.prediction.observed
+                  ? 'acertó'
+                  : 'falló'}
+                .
+              </p>
+            </>
+          ) : trial.tracked ? (
+            'El estado o la ruta cambió. No se puede evaluar ese pronóstico.'
+          ) : !diagnosis.monitored ? (
+            'Sin tráfico activo. Revisá las demandas o las rutas.'
+          ) : !diagnosis.ready ? (
+            'La ruta o la capacidad cambió. Repetí la prueba para reunir más datos.'
           ) : (
-            step.t < 599 && (
-              <button className="action" onClick={() => run(stop)}>
-                <Play />
-                {step.t === 0 ? 'Simular mi red · 20 s' : 'Simular ' + (stop - step.t) + ' s más'}
-              </button>
-            )
-          ))}
-        {step.totals.unmet > 0 && (
-          <button className="reset" onClick={compare}>
-            Ver soluciones
-          </button>
-        )}
-      </div>
+            'Pronóstico listo. Pulsá Comprobar en 10 s para ver si se cumple.'
+          )}
+        </div>
+      )}
     </section>
   )
 }

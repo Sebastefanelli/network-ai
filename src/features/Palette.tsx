@@ -1,4 +1,4 @@
-import { Cable, X } from 'lucide-react'
+import { Cable, Scissors, X } from 'lucide-react'
 import type { Device } from '../domain/edit'
 import { devices, type Selection } from './Editor'
 import './palette.css'
@@ -56,13 +56,16 @@ export function SymbolDevice({ kind }: { kind: Kind }) {
 }
 
 type Props = {
+  cutting: boolean
+  cut: () => void
+  wired: boolean
   tool?: Tool
   source?: string
   count: number
   choose: (tool?: Tool) => void
   edit: (selection: Selection) => void
 }
-export function Palette({ tool, source, count, choose, edit }: Props) {
+export function Palette({ cutting, cut, wired, tool, source, count, choose, edit }: Props) {
   const hint =
     tool === 'cable'
       ? source
@@ -102,9 +105,21 @@ export function Palette({ tool, source, count, choose, edit }: Props) {
           <Cable />
           Cable
         </button>
+        <button
+          aria-label="Cortar enlace"
+          title="Cortar o restaurar un enlace"
+          aria-pressed={cutting}
+          disabled={!wired}
+          onClick={cut}
+        >
+          <Scissors />
+          Cortar
+        </button>
       </div>
       <div className="dock-info">
-        <span aria-live="polite">{hint}</span>
+        <span aria-live="polite">
+          {cutting ? 'Tocá un cable para cortarlo o restaurarlo.' : hint}
+        </span>
         {tool && (
           <div>
             <button

@@ -12,6 +12,7 @@ export type Selection = {
   key: Collection
   id?: string
   kind?: Device['kind']
+  trial?: boolean
   endpoints?: [string, string]
 }
 type Props = {
@@ -170,6 +171,12 @@ export function Editor({ configureIp, scenario: s, selection, step, close, chang
         <p>Agregá al menos dos equipos antes de continuar.</p>
       ) : (
         <form key={id} onSubmit={submit}>
+          {selection.trial && (
+            <p className="hint">
+              Para probar la IA necesitás tráfico. Elegí los equipos, definí los Mbps o usá el pico
+              de ejemplo. Guardá la demanda y volvé a pulsar Probar IA.
+            </p>
+          )}
           {key === 'nodes' ? (
             <>
               <label>

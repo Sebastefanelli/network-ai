@@ -1,7 +1,8 @@
+import { branch } from './helpers'
 import { expect, test, type Page } from '@playwright/test'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 test('pantalla completa, ajuste y salida', async ({ page }) => {
-  await page.goto('./')
+  await branch(page)
   await button(page, 'Pantalla completa').click()
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true)
   await button(page, 'Ajustar a pantalla').click()
@@ -14,7 +15,7 @@ test('pantalla completa, ajuste y salida', async ({ page }) => {
 test('ping en el mapa, ida y vuelta, respaldo saturado, aislamiento y reparación', async ({
   page,
 }) => {
-  await page.goto('./')
+  await branch(page)
   await button(page, 'Ping').click()
   for (const id of ['a', 'd']) await page.locator('.react-flow__node[data-id="' + id + '"]').click()
   const result = page.locator('.ping-panel')
@@ -30,7 +31,8 @@ test('ping en el mapa, ida y vuelta, respaldo saturado, aislamiento y reparació
   await expect(result).toContainText('Respuesta en 20 ms')
   await expect(result).toContainText('Centro de datos → Principal → Sucursal')
   await page.locator('.map').screenshot({ path: test.info().outputPath('ping.png') })
-  await button(page, 'Cortar enlace principal').click()
+  await page.getByRole('button', { name: /Inspeccionar enlace ab/ }).click()
+  await button(page, 'Cortar enlace ab').click()
   await send.click()
   await expect(result).toContainText('Respuesta en 48 ms')
   await expect(result).toContainText('Sucursal → Respaldo está al límite')
@@ -49,7 +51,7 @@ test('mapa ampliado sin API nativa y ping por teclado', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(document, 'fullscreenEnabled', { value: false }),
   )
-  await page.goto('./')
+  await branch(page)
   await button(page, 'Pantalla completa').click()
   const map = page.locator('.map')
   await expect(map).toHaveClass(/expanded/)
@@ -65,10 +67,10 @@ test('mapa ampliado sin API nativa y ping por teclado', async ({ page }) => {
   await expect(map).not.toHaveClass(/expanded/)
 })
 test('el ping de oficina muestra el pronóstico del tramo recorrido', async ({ page }) => {
-  await page.goto('./')
+  await branch(page)
   page.once('dialog', (d) => d.accept())
-  await button(page, 'Abrir red de oficina').click()
-  await button(page, 'Simular mi red · 20 s').click()
+  await page.getByLabel('Escenario', { exact: true }).selectOption('office')
+  await button(page, 'Probar IA').click()
   await expect(page.getByLabel('Tiempo lógico')).toHaveText('20 s', { timeout: 10000 })
   await button(page, 'Ping').click()
   const panel = page.locator('.ping-panel')

@@ -4,6 +4,17 @@
 
 Laboratorio interactivo en español para explorar qué ocurre cuando falla una ruta. El visitante puede usar la demo sin cuenta ni instalación. El navegador procesa una red ficticia. Todos los recursos de la aplicación se sirven desde el sitio.
 
+## Primeros pasos
+
+La primera visita ofrece un lienzo vacío y cuatro escenarios guiados. Si ya hay una red guardada en el navegador, se recupera con su tiempo y sus eventos. Abrí **Funciones** para consultar los recorridos.
+
+- **Probar IA** trabaja sobre la red abierta, incluso si la importaste o la creaste desde cero. Necesitás un cable y una demanda de tráfico. Si no hay demandas se abre el formulario para crear una. Guardala y pulsá el botón de nuevo. El reloj avanza a 5× desde el instante actual. En una red recién abierta se detiene a los 20 s.
+- **Comprobar en 10 s** avanza hasta el final del horizonte y contrasta el pronóstico del mismo sentido del enlace con lo observado. Si se modifica la ruta o capacidad, la predicción puede quedar sin evaluar. El modelo es una regresión logística entrenada con tráfico sintético. Los diagnósticos de IPv4 y de cortes usan reglas.
+- **Cortar** está junto a Cable. Tocá cualquier cable o elegilo en la lista para cortarlo. Sobre un enlace caído, la misma herramienta restaura la conexión. Escape cancela la operación.
+- **Ver pronóstico de mi red** muestra el análisis del enlace elegido. Reproducí la simulación para reunir 20 muestras consecutivas. El modelo se ejecuta en el navegador.
+- **Armar una red**. Elegí **Escenarios → Nueva red vacía**. Arrastrá un cliente y un servidor al mapa o elegí cada equipo y tocá dónde ubicarlo. Para usar el teclado, elegí el equipo y pulsá **Configurar**. Seleccioná **Cable**, tocá los dos equipos y guardá el enlace. Con **Demandas** indicá cuántos Mbps enviar.
+- **Modo noche**. Pulsá la luna junto a la ayuda. El sol vuelve al modo claro. La interfaz toma el tema inicial del sistema y recuerda tu elección en el navegador si tiene almacenamiento disponible.
+
 ## Probar IPv4 en un minuto
 
 1. Abrí **Escenarios → Dos redes con IPv4**. El modo **Avanzado** ya está seleccionado. En **Ping**, elegí **PC** y **Servidor**. Pulsá **Enviar ping** para ver 14 ms de ida y vuelta.
@@ -36,7 +47,7 @@ El ping comprueba rutas del grafo con el reloj detenido, incluso sin demandas. S
 
 ## Seguir los paquetes y entender un desvío
 
-En **Sucursal con respaldo**, pulsá **Ver tráfico** y después **Cortar enlace principal**. Los sobres pasan de Principal a Respaldo. **Último cambio de ruta** compara el recorrido, la entrega y el retardo en el instante del cambio. Si falla también el respaldo, el flujo sin conexión deja de enviar sobres. Restaurá el enlace para ver la recuperación.
+En **Sucursal con respaldo**, pulsá **Reproducir** y después **Cortar** junto a Cable y elegí **Sucursal ↔ Principal**. Los sobres pasan de Principal a Respaldo. **Último cambio de ruta** compara el recorrido, la entrega y el retardo en el instante del cambio. Si falla también el respaldo, el flujo sin conexión deja de enviar sobres. Restaurá el enlace para ver la recuperación.
 
 - **Movimiento**. Los sobres ilustran la dirección del caudal entregado en cada cable. La simulación calcula Mbps por segundo lógico. La animación usa un ritmo legible y una cantidad limitada de símbolos, sin simular paquetes individuales ni tiempos reales de tránsito.
 - **Tiempo**. El corte en marcha mantiene el reloj y la parada programada. Abrir el inspector pausa el reloj. Cortar o restaurar desde ese panel recupera el ritmo previo. Con el reloj detenido, el cambio de ruta tiene una breve vista previa. **Paquetes** oculta los sobres y el ajuste de movimiento reducido conserva las flechas estáticas.
@@ -44,11 +55,11 @@ En **Sucursal con respaldo**, pulsá **Ver tráfico** y después **Cortar enlace
 
 ## Probar la red de oficina
 
-La pregunta de esta prueba es si los usuarios internos y las visitas desde Internet pueden acceder al servidor web al mismo tiempo. Elegí **Abrir red de oficina**. **Diagnóstico en vivo** lleva al monitor junto al mapa o debajo en el celular.
+La pregunta de esta prueba es si los usuarios internos y las visitas desde Internet pueden acceder al servidor web al mismo tiempo. Elegí **Red de oficina**. El diagnóstico se actualiza junto al mapa o debajo en el celular.
 
-1. Pulsá **Simular mi red · 20 s**. A los 20 s, las visitas externas piden 20 Mbps y las internas 75 Mbps. Tocá **Riesgo IA** entre Router principal y Switch A. La carga actual es 95 % y la probabilidad estimada de saturación para los próximos 10 s es 56,22 %. Podés probar una ampliación preventiva en el inspector.
-2. Para comprobar la predicción, cerrá sin aplicar. Pulsá **Simular 10 s más**. A los 25 s el enlace recibe 120 Mbps y admite 100. Al terminar se entregan 155 de 175 Mbps en la red. El registro del pronóstico permite contrastar el aviso de los 20 s.
-3. Elegí **Ver soluciones** y revisá la ampliación a 200 Mbps. Al pulsar **Aplicar** la entrega sube a 175 Mbps. Podés deshacer el cambio.
+1. Pulsá **Probar IA**. A los 20 s, las visitas externas piden 20 Mbps y las internas 75 Mbps. Tocá **Riesgo IA** entre Router principal y Switch A. La carga actual es 95 % y la probabilidad estimada de saturación para los próximos 10 s es 56,22 %. Podés probar una ampliación preventiva en el inspector.
+2. Para comprobar la predicción, cerrá sin aplicar. Pulsá **Comprobar en 10 s**. A los 25 s el enlace recibe 120 Mbps y admite 100. Al terminar se entregan 155 de 175 Mbps en la red. El registro del pronóstico permite contrastar el aviso de los 20 s.
+3. Elegí **Comparar mejora** y revisá la ampliación a 200 Mbps. Al pulsar **Aplicar** la entrega sube a 175 Mbps. Podés deshacer el cambio.
 4. Para probar el respaldo, reiniciá y cortá el enlace del router a Switch A. El tráfico web pasa por Switch B y el cable entre switches. Revisá la ruta en la tabla de flujos.
 
 ### Construirla a mano
@@ -68,25 +79,18 @@ En **Demandas** agregá Internet → Servidor web a 20 Mbps, Servidor web → Ba
 
 Para una red más simple, uní dos equipos con 100 Mbps y elegí **Usar pico de ejemplo** al crear la demanda. El monitor sigue los dos sentidos de cada enlace cada segundo simulado. El color violeta indica riesgo estimado o aviso por umbral, el naranja indica saturación observada y el rojo indica una caída. La IA estima congestión con datos sintéticos. Las soluciones se calculan con el simulador en copias. No se inspeccionan dispositivos reales.
 
-## Primeros pasos
-
-- **Probar IA · 6 s** abre Hora pico y reproduce 30 segundos simulados a 5×. El panel compara la predicción del segundo 20 con lo que ocurrió. Cambiá a **Referencia por umbral** para contrastar métodos. **Deshacer** recupera la red anterior.
-- **Ver pronóstico de mi red** muestra el análisis del enlace elegido. Reproducí la simulación para reunir 20 muestras consecutivas. El modelo se ejecuta en el navegador.
-- **Armar una red**. Elegí **Escenarios → Nueva red vacía**. Arrastrá un cliente y un servidor al mapa o elegí cada equipo y tocá dónde ubicarlo. Para usar el teclado, elegí el equipo y pulsá **Configurar**. Seleccioná **Cable**, tocá los dos equipos y guardá el enlace. Con **Demandas** indicá cuántos Mbps enviar.
-- **Modo noche**. Pulsá la luna junto a la ayuda. El sol vuelve al modo claro. La interfaz toma el tema inicial del sistema y recuerda tu elección en el navegador si tiene almacenamiento disponible.
-
 ## Demo de 60 segundos
 
-1. **0–15 s**. Abrí «Sucursal con respaldo». Pulsá **Ver tráfico** y seguí los sobres por Principal. La demanda de la sucursal es de 80 Mbps.
-2. **15–30 s**. Pulsá **Cortar enlace principal**. El tráfico pasa a Respaldo. Compará el caudal y el retardo de ida.
+1. **0–15 s**. Abrí «Sucursal con respaldo». Pulsá **Reproducir** y seguí los sobres por Principal. La demanda de la sucursal es de 80 Mbps.
+2. **15–30 s**. Pulsá **Cortar** junto a Cable y elegí **Sucursal ↔ Principal**. El tráfico pasa a Respaldo. Compará el caudal y el retardo de ida.
 3. **30–45 s**. Pulsá **Ver cuello de botella**. En el sentido Sucursal → Respaldo se ofrecen 80 Mbps a un enlace de 50. La carga es 80/50 = 160 % y la utilización 50/50 = 100 %. En el sentido contrario no hay demanda. Cerrá con Escape o la cruz.
-4. **45–60 s**. Abrí **Comparar mejora**. Revisá la ampliación de ac de 50 a 100 Mbps y pulsá **Aplicar**. Recuperás los 80 Mbps con 24 ms de retardo. Usá **Deshacer** y después **Restaurar enlace principal** para volver a 10 ms.
+4. **45–60 s**. Abrí **Comparar mejora**. Revisá la ampliación de ac de 50 a 100 Mbps y pulsá **Aplicar**. Recuperás los 80 Mbps con 24 ms de retardo. Usá **Deshacer** y después **Cortar → Restaurar · Sucursal ↔ Principal** para volver a 10 ms.
 
 El reloj empieza en pausa. Si ya habías trabajado en otra red, elegí **Escenarios → Sucursal con respaldo** antes de iniciar la demo. Los tiempos anteriores son una guía para el visitante. Para inspeccionar con teclado, recorré los botones con Tab y activalos con Enter. Las etiquetas del mapa indican capacidad y retardo.
 
 ## Usar el laboratorio con teclado
 
-Abrí **Guía del laboratorio** junto al selector de escenario para consultar los recorridos. La guía pausa el reloj. Cerrala con Escape y usá **Reproducir** para continuar.
+Abrí **Funciones** junto al selector de escenario para consultar los recorridos. La guía pausa el reloj. Cerrala con Escape y usá **Reproducir** para continuar.
 
 - Desde el inicio, pulsá Tab para elegir **Ir al laboratorio**, **Ir al resumen** o **Ir a los enlaces**. Con Enter saltás a esa sección. Shift + Tab retrocede.
 - En la lista de enlaces, abrí **ab** con Enter. Recorré el inspector con Tab y activá el corte. El foco vuelve a la fila para que puedas abrirla y restaurar el enlace.

@@ -1,3 +1,4 @@
+import { branch } from './helpers'
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -88,7 +89,7 @@ test('máscara inválida, gateway incorrecto persistido y corrección', async ({
 test('aplicar una sugerencia y deshacerla en una red sin configuración previa', async ({
   page,
 }) => {
-  await page.goto('./')
+  await branch(page)
   await button(page, 'Avanzado').click()
   await button(page, 'Configurar IP').click()
   await page.getByLabel('Dirección IP').fill('192.168.1.10')

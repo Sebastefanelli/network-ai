@@ -81,7 +81,7 @@ export function ForecastPanel({ priority, step, forecast, model, name }: Props) 
       </div>
       <p className="explanation">
         {method === 'logistic'
-          ? 'La IA usa los últimos 20 s de carga para estimar si este enlace llegará al 100 % en los próximos 10 s.'
+          ? 'La IA usa regresión logística entrenada con tráfico sintético. Analiza 20 s de carga para estimar si este enlace llegará al 100 % en los próximos 10 s.'
           : 'La regla de referencia avisa si la carga actual llega al 80 %.'}
         {result && result.observed != null && result[method] !== null && (
           <strong>

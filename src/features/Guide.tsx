@@ -2,12 +2,12 @@ import { Dialog } from './Dialog'
 
 export function Guide({ close }: { close: () => void }) {
   return (
-    <Dialog title="Guía del laboratorio" className="guide" close={close}>
+    <Dialog title="Funciones del laboratorio" className="guide" close={close}>
       <h3>Seguir los paquetes</h3>
       <p>
-        Ver tráfico pone el reloj en marcha. Los sobres indican por dónde y en qué sentido viajan
-        los datos entregados. Su cantidad y velocidad son ilustrativas. Paquetes permite ocultarlos.
-        Al cortar un cable en pausa, el mapa muestra el desvío unos segundos sin avanzar el reloj.
+        Reproducir pone el reloj en marcha. Los sobres indican por dónde y en qué sentido viajan los
+        datos entregados. Su cantidad y velocidad son ilustrativas. Paquetes permite ocultarlos. Al
+        cortar un cable en pausa, el mapa muestra el desvío unos segundos sin avanzar el reloj.
       </p>
       <h3>Hacer un ping simulado</h3>
       <p>
@@ -31,22 +31,23 @@ export function Guide({ close }: { close: () => void }) {
       </p>
       <h3>Probar una red con tráfico</h3>
       <p>
-        Elegí Abrir red de oficina y después Simular mi red. A los 20 s, tocá Riesgo IA para ver qué
-        envíos comparten el cable. Cerrá sin aplicar, avanzá 10 s y elegí Ver soluciones. Compará
-        los Mbps que llegarían con cada cambio.
+        Elegí Red de oficina en Escenarios y después Probar IA. A los 20 s, tocá Riesgo IA para ver
+        qué envíos comparten el cable. Cerrá sin aplicar, pulsá Comprobar en 10 s y elegí Comparar
+        mejora. Compará los Mbps que llegarían con cada cambio.
       </p>
       <h3>Probar una falla</h3>
       <p>
-        En Escenarios, elegí Sucursal con respaldo. Cortá el enlace principal para ver cómo la
-        demanda de 80 Mbps pasa a la ruta de 24 ms. Abrí Ver cuello de botella y después Comparar
-        mejora. La vista previa conserva tu red hasta que pulses Aplicar.
+        En Escenarios, elegí Sucursal con respaldo. Pulsá Cortar junto a Cable y tocá el enlace
+        entre Sucursal y Principal para ver cómo la demanda de 80 Mbps pasa a la ruta de 24 ms. Abrí
+        Ver cuello de botella y después Comparar mejora. Para restaurar, usá Cortar otra vez sobre
+        el cable caído. La vista previa conserva tu red hasta que pulses Aplicar.
       </p>
       <h3>Armar tu red</h3>
       <p>
         En Escenarios elegí Nueva red vacía. Arrastrá un cliente y un servidor al mapa, o elegí cada
         uno y tocá dónde colocarlo. Pulsá Cable y tocá los dos equipos. Guardá el enlace y abrí
         Demandas para definir cuánto tráfico enviar. En un enlace de 100 Mbps usá el pico de
-        ejemplo. Simular mi red avanza el reloj sin cambiar tus equipos.
+        ejemplo. Probar IA avanza el reloj sin cambiar tus equipos.
       </p>
       <h3>Repetir la prueba</h3>
       <p>
@@ -55,8 +56,11 @@ export function Guide({ close }: { close: () => void }) {
       </p>
       <h3>Comprobar un pronóstico</h3>
       <p>
-        Pulsá Probar IA. La demo se detiene a los 30 segundos simulados. Abrí Registro de
-        pronósticos. Cambiá de método para comparar las alertas con lo ocurrido.
+        Probar IA simula tu red a 5× y se detiene para mostrar el riesgo. Usa regresión logística
+        entrenada con tráfico sintético. Con 20 muestras estima si un sentido del enlace se saturará
+        en los próximos 10 s. Elegí Comprobar en 10 s para contrastarlo con lo ocurrido. Los cortes
+        y errores de IP se explican con reglas. Abrí Registro de pronósticos. Cambiá de método para
+        comparar las alertas con lo ocurrido.
       </p>
       <h3>Usar el teclado</h3>
       <p>

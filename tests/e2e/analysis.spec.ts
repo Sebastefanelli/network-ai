@@ -1,3 +1,4 @@
+import { branch, switchWire } from './helpers'
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import example from '../../src/scenarios/branch-backup.json' with { type: 'json' }
@@ -21,14 +22,14 @@ async function capture(page: Page, file: string) {
   await page.screenshot({ path: test.info().outputPath(file) })
 }
 test.beforeEach(async ({ page }) => {
-  await page.goto('./')
+  await branch(page)
 })
 test('N-03 previsualiza ac, cancela, aplica, deshace y repara ab', async ({ page }) => {
   const dialog = page.getByRole('dialog')
   const summary = page.getByRole('complementary')
   await button(page, 'Avanzar un segundo').click()
   await expect(page.getByLabel('Tiempo lógico')).toHaveText('1 s')
-  await button(page, 'Cortar enlace principal').click()
+  await switchWire(page)
   const before = await exported(page)
   await button(page, 'Comparar mejora').press('Enter')
   await expect(dialog.getByRole('button', { name: /2. Ampliar ac/ })).toHaveAttribute(
@@ -74,7 +75,7 @@ test('N-09 identifica aislamiento, distingue reducción y conserva la sesión', 
     'Reducción · 30 Mbps',
   )
   await button(page, 'Cerrar').click()
-  await button(page, 'Cortar enlace principal').click()
+  await switchWire(page)
   const before = await exported(page)
   await button(page, 'Comparar mejora').click()
   await button(page, 'Fallas').click()
@@ -103,7 +104,7 @@ test('rutas alternativas únicas y efectos adversos sin aplicar cambios de polí
   await expect(dialog).toContainText('La red cubre toda la demanda')
   await button(page, 'Cerrar').click()
   await expect(button(page, 'Reproducir')).toBeVisible()
-  await button(page, 'Cortar enlace principal').click()
+  await switchWire(page)
   await button(page, 'Comparar mejora').click()
   await button(page, 'Rutas alternativas').click()
   await expect(dialog).toContainText('el flujo queda sin conexión')
@@ -114,13 +115,11 @@ test('una reparación puede perjudicar a otro flujo', async ({ page }) => {
     events: [{ kind: 'linkState', id: 'ab', up: false, t: 0 }],
     flows: [...example.flows, { id: 'f2', from: 'b', to: 'd', profile: [{ t: 0, mbps: 40 }] }],
   }
-  await page
-    .getByLabel('Archivo JSON')
-    .setInputFiles({
-      name: 'red.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(network)),
-    })
+  await page.getByLabel('Archivo JSON').setInputFiles({
+    name: 'red.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(network)),
+  })
   await button(page, 'Comparar mejora').click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: /Reparar ab/ }).click()
@@ -132,12 +131,16 @@ test('una reparación puede perjudicar a otro flujo', async ({ page }) => {
   await button(page, 'Cerrar').click()
   expect(await exported(page)).toEqual(network)
 })
-test('sin demanda y sin componentes, el análisis es informativo', async ({ page }) => {
+test('sin demandas ni enlaces, el análisis es informativo', async ({ page }) => {
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByLabel('Escenario', { exact: true }).selectOption('empty')
+  await page.once('dialog', (d) => d.accept())
+  await button(page, 'Agregar Cliente').click()
+  await button(page, 'Configurar').click()
+  await button(page, 'Agregar equipo').click()
   await button(page, 'Analizar fallas').click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('No hay equipos ni enlaces activos')
+  await expect(dialog).toContainText('Puntos únicos de falla')
   await button(page, 'Rutas alternativas').click()
   await expect(dialog).toContainText('Agregá una demanda')
   await button(page, 'Mejoras').click()

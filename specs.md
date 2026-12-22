@@ -4,7 +4,7 @@
 
 ## 1. Experiencia que queremos construir
 
-Un estudiante, administrador de redes o entrevistador abre el enlace y ve dos rutas entre una sucursal y un centro de datos. Al cortar el camino principal, el tráfico migra, la capacidad de respaldo resulta insuficiente y una recomendación muestra cómo recuperar el caudal. Puede modificar la topología y repetir el experimento. Un segundo escenario permite comprobar si un modelo anticipa una congestión.
+Un estudiante, administrador de redes o entrevistador abre el enlace y puede armar una red desde cero o elegir un ejemplo guiado. En Sucursal con respaldo hay dos rutas entre una sucursal y un centro de datos. Al cortar el camino principal, el tráfico migra, la capacidad de respaldo resulta insuficiente y una recomendación muestra cómo recuperar el caudal. Puede modificar la topología y repetir el experimento. Un segundo escenario permite comprobar si un modelo anticipa una congestión.
 
 **Pregunta de producto.** ¿Puede una persona explicar en menos de dos minutos qué enlace limita el servicio, cuánto tráfico se pierde y qué cambio lo recuperaría? Usar esta pregunta en pruebas de usabilidad. Es un objetivo pendiente de medición.
 
@@ -13,13 +13,16 @@ Un estudiante, administrador de redes o entrevistador abre el enlace y ve dos ru
 ## 2. Recorrido de la demo
 
 1. Abrir «Sucursal con respaldo». Ver una demanda de 80 Mbps y la ruta principal resaltada. El reloj arranca en pausa con el resultado inicial calculado.
-2. Elegir «Cortar enlace principal». Recalcular en ese instante y destacar los saltos de la ruta alternativa. Registrar el evento con hora lógica y motivo.
+2. Elegir «Cortar» junto a «Cable» y tocar el enlace Sucursal ↔ Principal. Recalcular en ese instante y destacar los saltos de la ruta alternativa. Registrar el evento con hora lógica y motivo.
 3. Seleccionar «Ver cuello de botella». Mostrar demanda, capacidad, entrega y tráfico sin atender. Permitir inspeccionar cualquier enlace en ambos sentidos.
 4. Pulsar «Comparar mejora». Previsualizar el aumento del enlace de respaldo de 50 a 100 Mbps. Conservar el original hasta pulsar «Aplicar». Permitir deshacer.
 5. Restaurar o reiniciar. Abrir «Hora pico» y observar cómo cambia el pronóstico al subir la demanda. Al avanzar el reloj, comparar la alerta con el resultado observado.
 
 ## 3. Interfaz y comportamiento
 
+- **Inicio.** Sin sesión guardada, abrir un mapa vacío y mostrar los cuatro escenarios con su propósito. Recuperar la sesión local cuando exista. Funciones abre la guía. Reproducir mantiene el diagnóstico activo. En pantalla completa hay un control de reproducción dentro del mapa.
+- **Prueba guiada.** Probar IA avanza a 5× sobre el escenario abierto desde el instante actual. Con cables y sin flujos, ofrecer crear una demanda. No agregar tráfico, reiniciar la red ni cargar ejemplos sin intervención del visitante. Al reunir datos, permitir comprobar 10 segundos después el pronóstico de la dirección elegida. Distinguir la regresión logística de la regla de referencia.
+- **Fallas.** Cortar y restaurar cualquier enlace desde la paleta, por mapa o lista, sin depender del nombre o ID del escenario.
 - **Escritorio.** Encabezado con selector de escenario y controles de tiempo. Paleta de dispositivos a la izquierda, lienzo central e inspector contextual a la derecha. Franja inferior con evolución del caudal y eventos. Dar prioridad al diagrama sobre las tarjetas numéricas.
 - **Móvil.** El lienzo ocupa el ancho disponible. Inspector en panel desplegable, controles táctiles y lista alternativa de enlaces. Incluir «Ajustar a pantalla» y «Centrar selección».
 - **Estados.** Diferenciar operativo, cercano al límite, saturado, caído y sin ruta con símbolos, etiquetas y color. Para la carga usar menos de 80 %, desde 80 % hasta menos de 100 % y desde 100 %. Una carga superior al 100 % expresa demanda excedente. La utilización efectiva nunca supera el 100 %.
@@ -125,6 +128,8 @@ Para evaluar puntos únicos de falla, retirar cada componente activo por separad
 | N-12 | Ampliar el mapa, ajustar la vista y salir | Conservar la topología en escritorio y móvil, también sin API nativa. |
 | N-13 | Dos redes con IPv4. Quitar la ruta del Router B y probar PC a Servidor | 14 ms antes, falla de vuelta en B, ruta 192.168.1.0/24 vía 10.0.0.1 verificada. El modo simple responde y no altera las IP. |
 | N-14 | Gateway incorrecto o IP duplicada | Marcar el equipo, proponer una reparación comprobada si existe, guardar y poder deshacer. |
+| N-15 | Abrir sin sesión y con sesión guardada | Lienzo vacío y ejemplos al comenzar. Recuperación de la red guardada al volver. |
+| N-16 | Probar IA en una red propia o importada | Se conserva la topología y se contrasta el riesgo en el sentido correspondiente al cabo de 10 s. |
 
 ## 8. Plan de desarrollo y salida
 
