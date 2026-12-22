@@ -6,13 +6,15 @@ import { advanceForecast, verdict, type Forecast } from '../../src/ml/forecast'
 import { names } from '../../src/ml/windows'
 
 const model = {
-  version: 1 as const,
+  gain: 1,
+  offset: 0,
+  version: 2 as const,
   window: 20 as const,
   horizon: 10 as const,
   names: [...names],
-  means: Array(6).fill(0),
-  scales: Array(6).fill(1),
-  coefficients: Array(6).fill(0),
+  means: Array(names.length).fill(0),
+  scales: Array(names.length).fill(1),
+  coefficients: Array(names.length).fill(0),
   intercept: 0,
   threshold: 0.5,
   preferred: 'logistic' as const,

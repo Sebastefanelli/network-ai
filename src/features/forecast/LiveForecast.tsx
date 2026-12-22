@@ -55,8 +55,9 @@ export function LiveForecast({ threshold, step, diagnosis, name, model, rerouted
                 <summary>¿Por qué cambia el riesgo?</summary>
                 <p>
                   Cada segundo se actualizan los últimos {WINDOW} s. Aunque la carga siga igual,
-                  cambian el promedio y la tendencia. El modelo estima si se alcanzará el límite al
-                  menos una vez en los próximos {HORIZON} s. No conoce los envíos futuros.
+                  pueden cambiar el promedio y la tendencia. También se evalúa si el tráfico crece
+                  de forma sostenida o se mantiene estable. El modelo estima si se alcanzará el
+                  límite al menos una vez en los próximos {HORIZON} s. No conoce los envíos futuros.
                 </p>
                 <p>
                   Alerta desde {percent(threshold ?? null)}. Es una estimación con datos sintéticos

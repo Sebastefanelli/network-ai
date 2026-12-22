@@ -25,8 +25,16 @@ test('atributos causales en orden, desvío poblacional y pendiente por segundo',
     Math.sqrt(33.25),
     1,
     5,
+    17,
+    5,
+    0,
+    1,
+    0.35,
+    0.35,
+    1,
+    0,
   ])
-  expect(features(Array(20).fill(0))).toEqual([0, 0, 0, 0, 0, 0])
+  expect(features(Array(20).fill(0))).toEqual([...Array(13).fill(0), 1])
   expect(() => features([0])).toThrow()
 })
 test('interrupciones, segundos ausentes y cambio de capacidad invalidan las ventanas y el futuro', () => {

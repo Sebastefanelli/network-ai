@@ -143,6 +143,7 @@ export function Monitor({
                 {name(tested.direction === 'forward' ? tested.link.a : tested.link.b)} →{' '}
                 {name(tested.direction === 'forward' ? tested.link.b : tested.link.a)}
               </b>
+              {tested.lead && <strong>Alerta con {tested.lead} s de anticipación</strong>}
               <p>
                 En {trial.start} s{' '}
                 {(tested.prediction.logistic ?? tested.prediction.reference)

@@ -5,7 +5,7 @@ test('partición previa por familia y semilla, incluidas las variantes', () => {
   const all = plan()
   for (const split of ['train', 'validation', 'test']) {
     const group = all.filter((r) => r.split === split)
-    expect(new Set(group.map((r) => r.family)).size).toBe(split === 'train' ? 14 : 3)
+    expect(new Set(group.map((r) => r.family)).size).toBe(split === 'train' ? 42 : 9)
     const seeds = new Set(group.map((r) => r.seed))
     expect(all.some((r) => r.split !== split && seeds.has(r.seed))).toBe(false)
     expect(group.length).toBe(seeds.size * 2)

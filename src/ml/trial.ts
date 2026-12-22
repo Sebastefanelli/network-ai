@@ -56,8 +56,12 @@ export function trialResult(trial: Trial | undefined, step: Snapshot, forecast: 
   if (!trial?.tracked || trial.stop !== step.t) return
   const { id, direction } = trial.tracked
   const link = step.links.find((l) => l.id === id)
-  const prediction = forecast
-    .get(JSON.stringify([id, direction]))
-    ?.records.find((r) => r.t === trial.start)
-  if (link && prediction && prediction.observed != null) return { link, direction, prediction }
+  const track = forecast.get(JSON.stringify([id, direction]))
+  const prediction = track?.records.find((r) => r.t === trial.start)
+  if (!link || !track || !prediction || prediction.observed == null) return
+  const start = track.points.find((p) => p.t === trial.start)
+  const crossing = track.points.find((p) => p.t > trial.start && (p.load ?? 0) >= 1)
+  const warned = prediction.logistic ?? prediction.reference
+  const lead = warned && (start?.load ?? 1) < 1 && crossing ? crossing.t - trial.start : undefined
+  return { link, direction, prediction, lead }
 }

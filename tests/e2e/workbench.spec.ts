@@ -47,8 +47,9 @@ test('el pronóstico se comprueba en Hora pico solo cuando se elige ese escenari
   await page.getByRole('button', { name: 'Comprobar en 10 s' }).click()
   await expect(page.getByLabel('Tiempo lógico')).toHaveText('30 s', { timeout: 12000 })
   await expect(page.getByRole('button', { name: 'Reproducir', exact: true })).toBeVisible()
-  await expect(forecast).toContainText('El pronóstico falló')
-  await expect(forecast).toContainText('15,87 %')
+  await expect(forecast).toContainText('El pronóstico acertó')
+  await expect(forecast).toContainText('59,56 %')
+  await expect(page.locator('.trial-note')).toContainText('10 s de anticipación')
   await page.getByLabel('Método de pronóstico').selectOption('reference')
   await expect(forecast).toContainText('El pronóstico acertó')
   await page.getByRole('button', { name: 'Deshacer' }).click()
@@ -103,13 +104,11 @@ test('la IA conserva la red importada, el tiempo y la dirección del pronóstico
     ],
     events: [],
   }
-  await page
-    .getByLabel('Archivo JSON')
-    .setInputFiles({
-      name: 'aula.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(network)),
-    })
+  await page.getByLabel('Archivo JSON').setInputFiles({
+    name: 'aula.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(network)),
+  })
   await page.getByRole('button', { name: 'Avanzar un segundo' }).click()
   await expect(page.getByLabel('Tiempo lógico')).toHaveText('1 s')
   await page.getByRole('button', { name: 'Probar IA' }).click()
@@ -119,6 +118,7 @@ test('la IA conserva la red importada, el tiempo y la dirección del pronóstico
   await page.getByRole('button', { name: 'Comprobar en 10 s' }).click()
   await expect(page.getByLabel('Tiempo lógico')).toHaveText('30 s', { timeout: 7000 })
   await expect(page.locator('.trial-note')).toContainText('El pronóstico acertó')
+  await expect(page.locator('.trial-note')).toContainText('5 s de anticipación')
   await expect(page.getByRole('heading', { name: 'Aula 4' })).toBeVisible()
   await expect(page.locator('.wire-label.over')).toContainText('120 %')
 })

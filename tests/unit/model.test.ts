@@ -2,20 +2,24 @@ import { expect, test } from 'vitest'
 import { names } from '../../src/ml/windows'
 import { parseModel, probability } from '../../src/ml/model'
 const fixture = {
-  version: 1,
+  gain: 1,
+  offset: 0,
+  version: 2,
   names,
   window: 20,
   horizon: 10,
-  coefficients: Array(6).fill(1),
-  means: Array(6).fill(0),
-  scales: Array(6).fill(1),
+  coefficients: Array(names.length).fill(1),
+  means: Array(names.length).fill(0),
+  scales: Array(names.length).fill(1),
   intercept: 0,
   threshold: 0.5,
   preferred: 'reference',
 }
 test('rechaza artefactos incompatibles', () => {
   for (const patch of [
-    { version: 2 },
+    { version: 1 },
+    { gain: 0 },
+    { offset: Infinity },
     { names: [...names].reverse() },
     { window: 10 },
     { horizon: 11 },
@@ -31,7 +35,7 @@ test('rechaza artefactos incompatibles', () => {
 })
 test('sigmoide estable en los extremos', () => {
   const model = parseModel(fixture)!
-  expect(probability(model, Array(6).fill(0))).toBe(0.5)
-  expect(probability(model, Array(6).fill(-1000))).toBe(0)
-  expect(probability(model, Array(6).fill(1000))).toBe(1)
+  expect(probability(model, Array(names.length).fill(0))).toBe(0.5)
+  expect(probability(model, Array(names.length).fill(-1000))).toBe(0)
+  expect(probability(model, Array(names.length).fill(1000))).toBe(1)
 })

@@ -50,6 +50,8 @@ test('N-08 pronostica, registra y contrasta la saturación en Hora pico', async 
   await expect(region).toContainText('0 % de carga')
   await region.getByText('Resultados en datos sintéticos').click()
   await expect(region).toContainText('Sin saturación al pronosticar')
+  await expect(region).toContainText('145')
+  await expect(region).toContainText('3,11 %')
   await region.getByText(/Registro de pronósticos/).click()
   await region.getByText('Resultados en datos sintéticos').scrollIntoViewIfNeeded()
   await page.screenshot({ path: test.info().outputPath('report.png') })

@@ -78,5 +78,5 @@ test('el ping de oficina muestra el pronóstico del tramo recorrido', async ({ p
   await panel.getByLabel('Destino').selectOption('web')
   await button(page, 'Enviar ping').click()
   if (test.info().project.name === 'escritorio') await button(page, 'Ver resultado').click()
-  await expect(panel).toContainText('Router principal → Switch A tiene un 56,22 %')
+  await expect(panel).toContainText('Router principal → Switch A tiene un 67,09 %')
 })

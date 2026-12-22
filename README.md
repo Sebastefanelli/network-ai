@@ -17,9 +17,7 @@ La primera visita ofrece un lienzo vacío y cuatro escenarios guiados. Si ya hay
 
 ## Cómo leer Red de oficina
 
-En Router principal → Switch A, de 20 a 24 s se piden 95 de 100 Mbps. El riesgo a diez segundos baja de 56,22 % a 46,02 % porque en la ventana de veinte muestras se reemplazan valores del 60 % por otros del 95 %. Al subir el promedio con la carga actual fija, el coeficiente negativo del promedio reduce el puntaje. La alerta sigue activa desde el umbral del 43,95 %. A los 25 s se piden 120 Mbps, se transmiten 100 y el riesgo futuro sube al 98,05 %. El pronóstico ignora el perfil futuro.
-
-La regresión se optimizó para clasificar alertas. En las 519 ventanas de prueba sintéticas con estimación entre 45 % inclusive y 60 % exclusivo, el promedio previsto fue 51,86 % y la frecuencia observada fue 30,83 %. El porcentaje puede sobreestimar el riesgo. Las ventanas se solapan y no son ensayos independientes.
+De 20 a 24 s se piden 95 de 100 Mbps en Router principal → Switch A. El riesgo a diez segundos varía entre 48,67 % y 67,78 % al cambiar las observaciones recientes. La alerta permanece activa por encima del umbral del 43,23 %. A los 25 s se piden 120 Mbps, se transmiten 100 y el riesgo futuro sube al 94,96 %. Pulsá **Comprobar en 10 s** para ver los 5 s de anticipación del aviso emitido en 20 s.
 
 ## Probar IPv4 en un minuto
 
@@ -65,7 +63,7 @@ En **Sucursal con respaldo**, pulsá **Reproducir** y después **Cortar** junto 
 
 La pregunta de esta prueba es si los usuarios internos y las visitas desde Internet pueden acceder al servidor web al mismo tiempo. Elegí **Red de oficina**. El diagnóstico se actualiza junto al mapa o debajo en el celular.
 
-1. Pulsá **Probar IA**. A los 20 s, las visitas externas piden 20 Mbps y las internas 75 Mbps. Tocá **Riesgo IA** entre Router principal y Switch A. La carga actual es 95 % y la probabilidad estimada de saturación para los próximos 10 s es 56,22 %. Podés probar una ampliación preventiva en el inspector.
+1. Pulsá **Probar IA**. A los 20 s, las visitas externas piden 20 Mbps y las internas 75 Mbps. Tocá **Riesgo IA** entre Router principal y Switch A. La carga actual es 95 % y la probabilidad estimada de saturación para los próximos 10 s es 67,09 %. Podés probar una ampliación preventiva en el inspector.
 2. Para comprobar la predicción, cerrá sin aplicar. Pulsá **Comprobar en 10 s**. A los 25 s el enlace recibe 120 Mbps y admite 100. Al terminar se entregan 155 de 175 Mbps en la red. El registro del pronóstico permite contrastar el aviso de los 20 s.
 3. Elegí **Comparar mejora** y revisá la ampliación a 200 Mbps. Al pulsar **Aplicar** la entrega sube a 175 Mbps. Podés deshacer el cambio.
 4. Para probar el respaldo, reiniciá y cortá el enlace del router a Switch A. El tráfico web pasa por Switch B y el cable entre switches. Revisá la ruta en la tabla de flujos.
@@ -119,7 +117,7 @@ El [worker de análisis](src/worker/analysis.ts) ejecuta a pedido las [recomenda
 
 1. Elegí **Escenarios → Hora pico**, velocidad **5×** y **Reproducir**. La ruta tiene 100 Mbps de capacidad y 10 ms de ida. La demanda inicial de 40 Mbps aumenta 2 Mbps cada segundo hasta 118 Mbps y luego se mantiene.
 2. La primera ventana reúne los segundos 0 a 19. En 19 s el horizonte de 20 a 29 s no contiene saturación. En 20 s el horizonte de 21 a 30 s sí la contiene. La primera saturación ocurre en 30 s.
-3. Pausá al llegar a 30 s y abrí **Registro de pronósticos**. Compará los resultados de 19 y 20 s. Con el artefacto incluido, a los 20 s la regresión estima 15,87 % y falla al no alertar. La referencia alerta al observar 80 % de carga y acierta. Cambiá de método para contrastarlos.
+3. Pausá al llegar a 30 s y abrí **Registro de pronósticos**. Compará los resultados de 19 y 20 s. Con el artefacto incluido, a los 20 s la regresión estima 59,56 % y alerta con diez segundos de margen. La referencia alerta al observar 80 % de carga y acierta. Cambiá de método para contrastarlos.
 4. Seleccioná el sentido inverso para ver su historial independiente. Abrí **Resultados en datos sintéticos** para consultar ambos métodos con y sin saturación inicial.
 
 El navegador registra ambas decisiones por sentido durante la corrida. Solo se completa el resultado cuando vence el horizonte. Un cambio de ruta, estado o capacidad interrumpe la ventana y vuelve no evaluables los pronósticos afectados. Los pronósticos sin horizonte completo se cierran como no evaluables al terminar. La bitácora queda en memoria y se inicia otra al reiniciar, reproducir desde cero, cambiar de escenario, editar la estructura o recargar. El JSON del escenario conserva los eventos que permiten repetir la prueba.
@@ -207,7 +205,7 @@ Las pruebas de navegador comprueban la vista previa, la aplicación, el deshacer
 
 El caso de falla ya permite enseñar la diferencia entre conectividad y capacidad. Para evaluar su utilidad, pedir a visitantes nuevos que identifiquen el enlace limitante, cuantifiquen el déficit y propongan una recuperación en menos de dos minutos. Falta medirlo. La prueba de resiliencia cubre 170 retiros individuales en una red sintética con 50 nodos, 120 enlaces y 100 flujos. Queda pendiente medir la fluidez de la interfaz a 5× en dispositivos físicos con esa carga.
 
-En 18.920 ventanas sintéticas de prueba, la regresión logística obtuvo F1 de 0,793 frente a 0,691 de la regla del 80 %. Antes de la saturación, la regresión detectó el 37,61 % de los positivos y la referencia el 69,70 %. Las falsas alarmas en ese subconjunto fueron 3,40 y 11,31 por cada 100 negativos, respectivamente. Ambos métodos tienen límites para anticipar congestión y aún no se evaluaron en redes reales.
+En 91.896 ventanas sintéticas, la versión 2 obtuvo F1 global de 0,844 frente a 0,819 del modelo anterior y 0,757 de la regla del 80 %. Con tráfico activo y antes de saturarse, detectó el 49,08 % de los positivos frente a 38,07 % de la anterior. La regla detectó más (73,06 %) con más falsas alarmas. Consultá la [comparación y sus límites](ml/README.md).
 
 ## Verificar la demo pública
 

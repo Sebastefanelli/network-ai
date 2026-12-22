@@ -172,6 +172,11 @@ header .wrap .functions {
   background: light-dark(#f0f6ff, #203452);
   margin-bottom: 8px;
 }
+.trial-note strong {
+  display: block;
+  color: var(--blue);
+  margin-top: 4px;
+}
 .trial-note p {
   margin-top: 4px;
 }

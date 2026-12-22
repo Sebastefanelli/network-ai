@@ -11,8 +11,16 @@ const metrics = z.object({
   falseAlarmsPer100: z.number(),
   matrix: z.array(z.array(z.int()).length(2)).length(2),
 })
-const pair = z.object({ reference: metrics, logistic: metrics })
-const schema = z.object({ synthetic: z.literal(true), test: pair, unsaturated: pair })
+const predictor = metrics.extend({ ece: z.number(), brier: z.number() })
+const pair = z.object({ reference: metrics, baseline: predictor, logistic: predictor })
+const episodes = z.object({ count: z.int(), detected: z.int(), atLeastFive: z.int() })
+const schema = z.object({
+  synthetic: z.literal(true),
+  test: pair,
+  unsaturated: pair,
+  activeEarly: pair,
+  episodes: z.object({ baseline: episodes, logistic: episodes, reference: episodes }),
+})
 
 export function Report() {
   const [report, setReport] = useState<z.infer<typeof schema> | null>()
@@ -33,13 +41,54 @@ export function Report() {
       <summary>Resultados en datos sintéticos</summary>
       {report ? (
         <>
+          <h3>¿Cuánto antes avisa?</h3>
           <p>
-            Prueba independiente. La sensibilidad mide cuántas saturaciones se detectaron. La
-            precisión indica cuántas alertas acertaron. Las falsas alarmas se cuentan por cada 100
-            ventanas negativas.
+            De {report.episodes.logistic.count} episodios, el modelo actual anticipó{' '}
+            {report.episodes.logistic.detected}. En{' '}
+            <strong>{report.episodes.logistic.atLeastFive}</strong> avisó con al menos 5 s de
+            margen.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Método</th>
+                <th>Aviso ≥ 5 s</th>
+                <th>Falsas alarmas</th>
+                <th>Error de calibración</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(['reference', 'baseline', 'logistic'] as const).map((key) => {
+                const method = report.activeEarly[key]
+                return (
+                  <tr key={key}>
+                    <td>
+                      {key === 'reference'
+                        ? 'Regla 80 %'
+                        : key === 'baseline'
+                          ? 'Anterior'
+                          : 'Actual'}
+                    </td>
+                    <td>{report.episodes[key].atLeastFive}</td>
+                    <td>{number(method.falseAlarmsPer100)}</td>
+                    <td>{'ece' in method ? percent(method.ece) : '—'}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <p>
+            Las dos últimas columnas consideran enlaces con tráfico por debajo del límite. Las
+            falsas alarmas se cuentan por cada 100 ventanas sin saturación futura. Un error de
+            calibración menor indica que el riesgo estimado se acerca más a la frecuencia observada
+            por grupo.
+          </p>
+          <p>
+            La sensibilidad mide cuántas saturaciones se detectaron. La precisión indica cuántas
+            alertas acertaron.
           </p>
           {(['test', 'unsaturated'] as const).map((group) => {
-            const { reference, logistic } = report[group]
+            const { reference, baseline, logistic } = report[group]
             const matrix = (m: number[][]) => m.map((row) => row.join(' / ')).join(' · ')
             return (
               <div key={group}>
@@ -52,33 +101,39 @@ export function Report() {
                     <tr>
                       <th>Métrica</th>
                       <th>Umbral</th>
-                      <th>Regresión</th>
+                      <th>Anterior</th>
+                      <th>Actual</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td>Precisión</td>
                       <td>{percent(reference.precision)}</td>
+                      <td>{percent(baseline.precision)}</td>
                       <td>{percent(logistic.precision)}</td>
                     </tr>
                     <tr>
                       <td>Sensibilidad</td>
                       <td>{percent(reference.recall)}</td>
+                      <td>{percent(baseline.recall)}</td>
                       <td>{percent(logistic.recall)}</td>
                     </tr>
                     <tr>
                       <td>F1</td>
                       <td>{number(reference.f1)}</td>
+                      <td>{number(baseline.f1)}</td>
                       <td>{number(logistic.f1)}</td>
                     </tr>
                     <tr>
                       <td>Falsas alarmas</td>
                       <td>{number(reference.falseAlarmsPer100)}</td>
+                      <td>{number(baseline.falseAlarmsPer100)}</td>
                       <td>{number(logistic.falseAlarmsPer100)}</td>
                     </tr>
                     <tr>
                       <td>Matriz</td>
                       <td>{matrix(reference.matrix)}</td>
+                      <td>{matrix(baseline.matrix)}</td>
                       <td>{matrix(logistic.matrix)}</td>
                     </tr>
                   </tbody>

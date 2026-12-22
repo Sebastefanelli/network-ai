@@ -44,3 +44,19 @@ class TrainingTests(unittest.TestCase):
             b[field] = 1
             with self.assertRaises(ValueError):
                 validate_groups([a, b])
+
+    def test_calibration_metrics(self):
+        from ml.train import calibration
+        y = np.array([False, False, True, True])
+        result = calibration(y, np.array([0., .1, .9, 1.]))
+        self.assertAlmostEqual(result["brier"], .005)
+        self.assertAlmostEqual(result["ece"], .05)
+
+    def test_lead_counts_first_crossing_once(self):
+        from ml.train import leads
+        loads = np.array([.7] * 30 + [1.] * 15)
+        # Emisiones desde t=19, primera alerta en t=22 y cruce en t=30.
+        alarms = np.arange(16) >= 3
+        self.assertEqual(leads(loads, np.zeros(45), alarms), [8])
+        self.assertEqual(leads(loads, np.zeros(45), ~alarms & alarms), [0])
+        self.assertEqual(leads(loads, np.arange(45) // 27, alarms), [])

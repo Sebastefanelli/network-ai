@@ -2,7 +2,22 @@ import type { Snapshot } from '../engine/simulate'
 
 export const WINDOW = 20
 export const HORIZON = 10
-export const names = ['current', 'mean', 'max', 'std', 'slope', 'delta5'] as const
+export const names = [
+  'current',
+  'mean',
+  'max',
+  'std',
+  'slope',
+  'delta5',
+  'recent',
+  'growth',
+  'acceleration',
+  'variation',
+  'near',
+  'projection',
+  'linearCrossing',
+  'steadyBelow',
+] as const
 export type Observation = { key: string; t: number; signature: string; load: number | null }
 
 // La identidad incluye la ruta completa de cada flujo, incluso si sigue usando este salto.
@@ -70,13 +85,31 @@ export function features(loads: number[]) {
     numerator += offset * (x - mean)
     denominator += offset ** 2
   }
+  const slope = numerator / denominator
+  const clip = (x: number, low: number, high: number) => Math.min(high, Math.max(low, x))
+  const [older, previous, recent] = [5, 10, 15].map(
+    (i) => loads.slice(i, i + 5).reduce((a, b) => a + b, 0) / 5,
+  )
+  const growth = recent - previous
+  const delta = loads.slice(1).map((x, i) => x - loads[i])
+  const variation = delta.slice(-9).reduce((a, b) => a + Math.abs(b), 0) / 9
+  const projected = recent + clip(Math.max(growth, (recent - older) / 2), 0, 0.15) * 2.4
+  const linear = Math.max(...delta) - Math.min(...delta) < 0.002 && slope > 0.001
   return [
     current,
     mean,
     Math.max(...loads),
     Math.sqrt(variance / WINDOW),
-    numerator / denominator,
+    slope,
     current - loads[WINDOW - 6],
+    recent,
+    growth,
+    clip(growth - (previous - older), -0.1, 0.1),
+    variation,
+    clip(recent - 0.75, 0, 0.35),
+    clip(projected - 0.8, 0, 0.35),
+    Number(linear && current + HORIZON * slope >= 1 - 1e-10),
+    Number(Math.max(...loads) - Math.min(...loads) < 1e-8 && current < 1),
   ]
 }
 

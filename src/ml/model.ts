@@ -2,7 +2,9 @@ import { z } from 'zod'
 import { WINDOW, HORIZON, names } from './windows'
 const vector = z.array(z.number()).length(names.length)
 const schema = z.object({
-  version: z.literal(1),
+  version: z.literal(2),
+  gain: z.number().positive(),
+  offset: z.number(),
   window: z.literal(WINDOW),
   horizon: z.literal(HORIZON),
   names: z
@@ -31,9 +33,10 @@ export async function loadModel() {
   }
 }
 export function probability(model: Model, x: number[]) {
-  const score = x.reduce(
+  const logit = x.reduce(
     (sum, v, i) => sum + model.coefficients[i] * ((v - model.means[i]) / model.scales[i]),
     model.intercept,
   )
+  const score = model.gain * logit + model.offset
   return score >= 0 ? 1 / (1 + Math.exp(-score)) : Math.exp(score) / (1 + Math.exp(score))
 }
