@@ -1,3 +1,5 @@
+import { campus } from '../scenarios/campus'
+import { IpMode, IpSettings } from './ipv4/IpSettings'
 import { TrafficMap } from './traffic/TrafficMap'
 import { office } from '../scenarios/office'
 import { diagnose } from '../ml/monitor'
@@ -51,6 +53,12 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
   const { scenario, step, speed, change, command, setError } = lab
   const [selected, select] = useState<string | null>(null)
   const [editor, setEditor] = useState<Selection>()
+  const [ipId, showIp] = useState<string>()
+  function configureIp(id = '') {
+    if (speed) command(0)
+    setEditor(undefined)
+    showIp(id)
+  }
   const [analysis, setAnalysis] = useState<View>()
   function analyze(view: View) {
     if (speed) command(0)
@@ -172,11 +180,20 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
                 )
               ) {
                 change(
-                  choice === 'empty'
-                    ? { ...example, id: 'custom', name: 'Mi red', nodes: [], links: [], flows: [] }
-                    : choice === 'peak'
-                      ? peak
-                      : example,
+                  choice === 'campus'
+                    ? campus
+                    : choice === 'empty'
+                      ? {
+                          ...example,
+                          id: 'custom',
+                          name: 'Mi red',
+                          nodes: [],
+                          links: [],
+                          flows: [],
+                        }
+                      : choice === 'peak'
+                        ? peak
+                        : example,
                   true,
                 )
               }
@@ -187,6 +204,7 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
             </option>
             <option value="demo">Sucursal con respaldo</option>
             <option value="office">Red de oficina</option>
+            <option value="campus">Dos redes con IPv4</option>
             <option value="peak">Hora pico</option>
             <option value="empty">Nueva red vacía</option>
           </select>
@@ -211,31 +229,35 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
           <div>
             <h1>{scenario.name}</h1>
             <p>
-              {scenario.id === office.id
-                ? officeHint(step.t, step.totals.unmet, diagnosis.issues.length > 0)
-                : rush
-                  ? step.t >= 30
-                    ? 'Abrí el registro y compará la predicción de los 20 s con la carga que hubo a los 30 s.'
-                    : speed
-                      ? 'Mirá cómo sube la carga. La primera predicción aparece a los 19 s.'
-                      : 'Pulsá Reproducir. La primera predicción aparece a los 19 s.'
-                  : primary
-                    ? step.totals.disconnected
-                      ? 'El tráfico no tiene ruta. Restaurá un enlace para volver a conectar los equipos.'
-                      : primary.up
-                        ? speed
-                          ? 'Seguí los sobres azules. Cortá el enlace principal para ver el desvío.'
-                          : 'Pulsá Ver tráfico y cortá el enlace principal para seguir los sobres por el respaldo.'
-                        : step.totals.unmet
-                          ? 'El tráfico tomó el respaldo. Compará las mejoras para recuperar la capacidad que falta.'
-                          : 'El enlace principal sigue caído. La red cubre la demanda actual.'
-                    : nodes.length < 2
-                      ? 'Elegí un cliente y un servidor en la bandeja. Tocá el mapa para colocar cada uno.'
-                      : !step.links.length
-                        ? 'Elegí Cable y tocá dos equipos para unirlos.'
-                        : !step.flows.length
-                          ? 'Abrí Demandas para enviar tráfico entre dos equipos.'
-                          : 'Tocá un equipo o enlace para inspeccionarlo.'}
+              {scenario.advanced
+                ? scenario.id === campus.id
+                  ? 'Probá Ping de PC a Servidor. Quitá la ruta del Router B y repetí la prueba para ver qué pasa con la respuesta.'
+                  : 'Usá Configurar IP para preparar cada equipo. Los switches reenvían el ping sin necesitar IP.'
+                : scenario.id === office.id
+                  ? officeHint(step.t, step.totals.unmet, diagnosis.issues.length > 0)
+                  : rush
+                    ? step.t >= 30
+                      ? 'Abrí el registro y compará la predicción de los 20 s con la carga que hubo a los 30 s.'
+                      : speed
+                        ? 'Mirá cómo sube la carga. La primera predicción aparece a los 19 s.'
+                        : 'Pulsá Reproducir. La primera predicción aparece a los 19 s.'
+                    : primary
+                      ? step.totals.disconnected
+                        ? 'El tráfico no tiene ruta. Restaurá un enlace para volver a conectar los equipos.'
+                        : primary.up
+                          ? speed
+                            ? 'Seguí los sobres azules. Cortá el enlace principal para ver el desvío.'
+                            : 'Pulsá Ver tráfico y cortá el enlace principal para seguir los sobres por el respaldo.'
+                          : step.totals.unmet
+                            ? 'El tráfico tomó el respaldo. Compará las mejoras para recuperar la capacidad que falta.'
+                            : 'El enlace principal sigue caído. La red cubre la demanda actual.'
+                      : nodes.length < 2
+                        ? 'Elegí un cliente y un servidor en la bandeja. Tocá el mapa para colocar cada uno.'
+                        : !step.links.length
+                          ? 'Elegí Cable y tocá dos equipos para unirlos.'
+                          : !step.flows.length
+                            ? 'Abrí Demandas para enviar tráfico entre dos equipos.'
+                            : 'Tocá un equipo o enlace para inspeccionarlo.'}
             </p>
             <div className="ai-entry">
               {scenario.id !== office.id && (
@@ -300,6 +322,19 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
         {rush && forecast}
         <div className="grid">
           <TrafficMap
+            mode={
+              <IpMode
+                base={scenario}
+                toggle={() => {
+                  try {
+                    change({ ...scenario, advanced: !scenario.advanced })
+                  } catch (err) {
+                    setError((err as Error).message)
+                  }
+                }}
+                open={() => configureIp()}
+              />
+            }
             tools={
               <div className="tools">
                 <button onClick={() => edit({ key: 'nodes', id: nodes[0]?.id })}>
@@ -357,6 +392,7 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
           >
             {(probing) => (
               <Topology
+                configureIp={configureIp}
                 probing={probing}
                 forecast={lab.forecast}
                 key={scenario.id}
@@ -444,8 +480,20 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
             edit={() => edit({ key: 'links', id: current.id })}
           />
         )}
+        {ipId !== undefined && (
+          <IpSettings
+            initial={ipId}
+            base={scenario}
+            close={() => showIp(undefined)}
+            save={(next) => {
+              change(next)
+              showIp(undefined)
+            }}
+          />
+        )}
         {editor && (
           <Editor
+            configureIp={configureIp}
             scenario={scenario}
             step={step}
             selection={editor}

@@ -7,6 +7,7 @@ import './traffic.css'
 
 type Props = {
   children: (probing: boolean) => ReactNode
+  mode: ReactNode
   tools: ReactNode
   change?: RouteChange
   name: (id: string) => string
@@ -20,6 +21,7 @@ type Props = {
 
 export function TrafficMap({
   children,
+  mode,
   tools,
   change,
   name,
@@ -107,6 +109,7 @@ export function TrafficMap({
           <MapScreen target={map} />
         </div>
       </div>
+      {mode}
       <div className="canvas">{children(probing)}</div>
       {change && <RouteNotice change={change} name={name} />}
       <div className="legend">

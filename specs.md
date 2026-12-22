@@ -8,7 +8,7 @@ Un estudiante, administrador de redes o entrevistador abre el enlace y ve dos ru
 
 **Pregunta de producto.** ¿Puede una persona explicar en menos de dos minutos qué enlace limita el servicio, cuánto tráfico se pierde y qué cambio lo recuperaría? Usar esta pregunta en pruebas de usabilidad. Es un objetivo pendiente de medición.
 
-**Alcance.** La primera versión utilizable incluye simulación, edición, persistencia y comparación. La versión de portfolio agrega predicción entrenada y evaluada. Se modelan flujos agregados en intervalos de un segundo. Quedan fuera TCP, colas de paquetes, protocolos dinámicos reales, VLAN, configuración de equipos y descubrimiento de redes físicas.
+**Alcance.** La primera versión utilizable incluye simulación, edición, persistencia y comparación. La versión de portfolio agrega predicción entrenada y evaluada. Se modelan flujos agregados en intervalos de un segundo. Quedan fuera TCP, colas de paquetes, protocolos dinámicos reales, VLAN, configuración de equipos físicos y descubrimiento de redes físicas.
 
 ## 2. Recorrido de la demo
 
@@ -23,7 +23,8 @@ Un estudiante, administrador de redes o entrevistador abre el enlace y ve dos ru
 - **Escritorio.** Encabezado con selector de escenario y controles de tiempo. Paleta de dispositivos a la izquierda, lienzo central e inspector contextual a la derecha. Franja inferior con evolución del caudal y eventos. Dar prioridad al diagrama sobre las tarjetas numéricas.
 - **Móvil.** El lienzo ocupa el ancho disponible. Inspector en panel desplegable, controles táctiles y lista alternativa de enlaces. Incluir «Ajustar a pantalla» y «Centrar selección».
 - **Estados.** Diferenciar operativo, cercano al límite, saturado, caído y sin ruta con símbolos, etiquetas y color. Para la carga usar menos de 80 %, desde 80 % hasta menos de 100 % y desde 100 %. Una carga superior al 100 % expresa demanda excedente. La utilización efectiva nunca supera el 100 %.
-- **Ping simulado.** Pausar el reloj y seleccionar dos equipos distintos por mapa o listas. Calcular cada sentido con el motor del instante actual sin agregar demanda. Mostrar recorrido animado, alternativa textual, suma de retardos base y diagnóstico. Ante una falla, distinguir falta de conexión, cortes y equipos apagados. Evaluar reparaciones en una copia. Separar el diagnóstico del pronóstico de saturación por sentido. Sin IP ni ICMP.
+- **Ping simple.** Pausar el reloj y seleccionar dos equipos distintos por mapa o listas. Calcular cada sentido con el motor del instante actual sin agregar demanda. Mostrar recorrido animado, alternativa textual, suma de retardos base y diagnóstico. Ante una falla, distinguir falta de conexión, cortes y equipos apagados. Evaluar reparaciones en una copia. Separar el diagnóstico del pronóstico de saturación por sentido. Sin IP ni ICMP.
+- **Ping avanzado.** Activación opcional por escenario. El modo simple conserva las direcciones. Configurar clientes y servidores con IPv4, máscara y gateway opcional. Asignar una IP por cable en routers y rutas estáticas con red, máscara y siguiente salto. Elegir interfaces para ping entre routers. Switches transparentes. Comprobar ambos sentidos, mostrar el tramo recorrido y señalar el equipo con el problema. El asistente usa reglas y contrasta propuestas en una copia antes de permitir su aplicación. Poder deshacer. El modelo entrenado solo pronostica carga. La simulación agregada sigue usando el motor de la sección 5.
 - **Pantalla completa.** Ampliar el mapa con la API nativa o cubrir la ventana si no está disponible. Mantener el ajuste de zoom por separado.
 - **Edición.** Crear, mover, renombrar y eliminar clientes, servidores, switches y routers. Conectar dos nodos, ajustar capacidad y retardo, crear varias demandas y modificar sus perfiles. Al borrar un nodo, enumerar y eliminar sus referencias en una operación reversible.
 - **Tiempo.** Reproducir a 1× o 5×, pausar, avanzar un segundo, reiniciar y consultar los últimos 120 pasos. Pausar para editar. Una edición estructural reinicia el historial tras avisar. Las fallas, reparaciones y cambios de capacidad durante la prueba quedan como eventos reproducibles.
@@ -63,6 +64,15 @@ Este JSON es el caso mínimo de referencia. Implementar un esquema versionado y 
 - Eventos en orden de tiempo y, a igualdad de tiempo, en orden de inserción. Ejemplos válidos: `{"t":5,"kind":"linkState","id":"ab","up":false}`, `{"t":8,"kind":"nodeState","id":"b","up":true}` y `{"t":10,"kind":"capacity","id":"ac","capacityMbps":100}`. Aplicarlos antes del cálculo del paso.
 - Límites iniciales de producto: 50 nodos, 120 enlaces, 100 flujos, 600 segundos por ejecución y archivos de hasta 2 MiB. Validar eventos y perfiles dentro de ese intervalo, de 0 a 599. Rechazar versiones desconocidas con un mensaje accionable.
 - Guardar el escenario base y sus eventos en IndexedDB. Exportar e importar JSON. La reproducción parte siempre de la base para evitar aplicar dos veces los eventos. Si el almacenamiento falla, seguir en memoria y ofrecer descarga.
+
+### Extensión compatible de IPv4
+
+En la versión 1, `advanced` es un booleano opcional que por defecto equivale a falso. La propiedad opcional `ip` de cada nodo admite dos variantes.
+
+- Cliente o servidor · `{"kind":"host","address":"192.168.1.10","prefix":24,"gateway":"192.168.1.1"}`. Un gateway vacío se representa con una cadena vacía.
+- Router · `{"kind":"router","ports":[{"link":"wan","address":"10.0.0.1","prefix":30}],"routes":[{"network":"192.168.2.0","prefix":24,"via":"10.0.0.2"}]}`. Hasta 64 rutas por router. Solo se permiten interfaces de enlaces incidentes, sin duplicados. Eliminar un cable quita sus interfaces.
+
+Los hosts usan una sola dirección por dispositivo y los routers una por interfaz configurada. Prefijos de interfaz /1 a /30 sin dirección de red ni difusión. Rutas /0 a /32 sin repetir destinos idénticos. El ping comprueba IP únicas en los equipos implicados y consulta la ruta de prefijo más largo, con preferencia por la red conectada ante empate. Cada salto físico puede atravesar switches activos, con selección por retardo. Un router repetido indica un bucle. Las sugerencias verificadas se prueban con el mismo origen, destino, interfaces y segundo lógico.
 
 ## 5. Motor determinista
 
@@ -113,6 +123,8 @@ Para evaluar puntos únicos de falla, retirar cada componente activo por separad
 | N-10 | Abrir desde una subruta en 390 y 1440 px | Se puede cortar, inspeccionar y restaurar sin desborde ni solicitudes externas. |
 | N-11 | Ping de Sucursal a Centro de datos, cortar ab y después ac | Respuesta en 20 ms, luego 48 ms con saturación y finalmente sin respuesta. Restaurar ab recupera 20 ms sin avanzar el reloj. |
 | N-12 | Ampliar el mapa, ajustar la vista y salir | Conservar la topología en escritorio y móvil, también sin API nativa. |
+| N-13 | Dos redes con IPv4. Quitar la ruta del Router B y probar PC a Servidor | 14 ms antes, falla de vuelta en B, ruta 192.168.1.0/24 vía 10.0.0.1 verificada. El modo simple responde y no altera las IP. |
+| N-14 | Gateway incorrecto o IP duplicada | Marcar el equipo, proponer una reparación comprobada si existe, guardar y poder deshacer. |
 
 ## 8. Plan de desarrollo y salida
 

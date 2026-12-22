@@ -7,7 +7,14 @@ export default defineConfig({
   base: process.env.SITE_BASE ?? '/network-ai/',
   build: {
     rolldownOptions: {
-      output: { codeSplitting: { groups: [{ name: 'validation', test: /node_modules\/zod/ }] } },
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'diagram', test: /node_modules\/@xyflow/ },
+            { name: 'validation', test: /node_modules\/zod/ },
+          ],
+        },
+      },
     },
   },
 })

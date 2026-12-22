@@ -1,3 +1,4 @@
+import type { IpConfig } from '../../domain/ipv4'
 import { useEffect, useState } from 'react'
 import { Send, Repeat2 } from 'lucide-react'
 import type { Scenario } from '../../domain/scenario'
@@ -11,6 +12,8 @@ import './ping.css'
 export function usePing(base: Scenario, time: number, enabled: boolean) {
   const [from, start] = useState('')
   const [to, end] = useState('')
+  const [source, setSource] = useState('')
+  const [target, setTarget] = useState('')
   const [run, setRun] = useState<{
     base: Scenario
     time: number
@@ -26,21 +29,37 @@ export function usePing(base: Scenario, time: number, enabled: boolean) {
   const hop = probe?.hops[index]
   useEffect(() => {
     setRun(undefined)
+    if (
+      !enabled ||
+      !base.nodes.some(
+        (n) =>
+          n.id === from && n.ip?.kind === 'router' && n.ip.ports.some((p) => p.link === source),
+      )
+    )
+      setSource('')
+    if (
+      !enabled ||
+      !base.nodes.some(
+        (n) => n.id === to && n.ip?.kind === 'router' && n.ip.ports.some((p) => p.link === target),
+      )
+    )
+      setTarget('')
     if (!enabled) {
       start('')
       end('')
     } else {
-      if (!base.nodes.some((n) => n.id === from)) start('')
-      if (!base.nodes.some((n) => n.id === to)) end('')
+      if (!base.nodes.some((n) => n.id === from && (!base.advanced || n.kind !== 'switch')))
+        start('')
+      if (!base.nodes.some((n) => n.id === to && (!base.advanced || n.kind !== 'switch'))) end('')
     }
-  }, [enabled, base, time, from, to])
+  }, [enabled, base, time, from, to, source, target])
   useEffect(() => {
     if (!hop || !probe) return
     const timer = setTimeout(() => step(index + 1), 750)
     return () => clearTimeout(timer)
   }, [index, hop, probe])
   function send() {
-    const next = ping(base, time, from, to)
+    const next = ping(base, time, from, to, { source, target })
     setRun({ base, time, from, to, probe: next })
     step(matchMedia('(prefers-reduced-motion: reduce)').matches ? next.hops.length : 0)
   }
@@ -59,6 +78,12 @@ export function usePing(base: Scenario, time: number, enabled: boolean) {
     send,
     hop,
     probe,
+    source,
+    target,
+    port: (i: number, value: string) => {
+      setRun(undefined)
+      ;(i ? setTarget : setSource)(value)
+    },
     finish: () => step(probe?.hops.length ?? 0),
   }
 }
@@ -107,6 +132,9 @@ function forecastText(
 }
 
 type Props = {
+  applyIp: (id: string, ip: IpConfig) => void
+  advanced: boolean
+  configureIp: (id: string) => void
   control: ReturnType<typeof usePing>
   nodes: Scenario['nodes']
   links: LinkResult[]
@@ -114,10 +142,22 @@ type Props = {
   time: number
   inspect: (id: string) => void
 }
-export function PingPanel({ control, nodes, links, forecast, time, inspect }: Props) {
+export function PingPanel({
+  applyIp,
+  advanced,
+  configureIp,
+  control,
+  nodes,
+  links,
+  forecast,
+  time,
+  inspect,
+}: Props) {
   const { from, to, start, end, send, hop, probe } = control
   const name = (id: string) => nodes.find((n) => n.id === id)?.name ?? id
   const route = (ids: string[]) => ids.map(name).join(' → ')
+  const choices = advanced ? nodes.filter((n) => n.kind !== 'switch') : nodes
+  const problem = probe?.problem
   const busy = probe?.hops.find(
     (h) => (links.find((l) => l.id === h.id)![h.forward ? 'forward' : 'reverse'].load ?? 0) >= 1,
   )
@@ -129,7 +169,7 @@ export function PingPanel({ control, nodes, links, forecast, time, inspect }: Pr
             {label}
             <select value={i ? to : from} onChange={(e) => (i ? end : start)(e.target.value)}>
               <option value="">Elegí equipo</option>
-              {nodes.map((n) => (
+              {choices.map((n) => (
                 <option key={n.id} value={n.id} disabled={n.id === (i ? from : to)}>
                   {n.name}
                   {nodes.some((o) => o.id !== n.id && o.name === n.name) ? ' · ' + n.id : ''}
@@ -143,6 +183,37 @@ export function PingPanel({ control, nodes, links, forecast, time, inspect }: Pr
           {hop ? 'Ver resultado' : probe ? 'Repetir ping' : 'Enviar ping'}
         </button>
       </div>
+      {advanced && (
+        <div className="ping-address">
+          {[from, to].map((id, i) => {
+            const node = nodes.find((n) => n.id === id)
+            if (!node) return null
+            const ip = node.ip
+            return (
+              <span key={i}>
+                {node.name} ·{' '}
+                {ip?.kind === 'host' ? (
+                  ip.address + '/' + ip.prefix
+                ) : ip?.kind === 'router' && ip.ports.length ? (
+                  <select
+                    aria-label={i ? 'Interfaz de destino' : 'Interfaz de origen'}
+                    value={(i ? control.target : control.source) || ip.ports[0].link}
+                    onChange={(e) => control.port(i, e.target.value)}
+                  >
+                    {ip.ports.map((p) => (
+                      <option key={p.link} value={p.link}>
+                        {p.address}/{p.prefix} · {p.link}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  'Sin IP'
+                )}
+              </span>
+            )
+          })}
+        </div>
+      )}
       <div role="status">
         {hop ? (
           <strong>
@@ -150,23 +221,58 @@ export function PingPanel({ control, nodes, links, forecast, time, inspect }: Pr
           </strong>
         ) : !probe ? (
           <>
-            {nodes.length < 2
+            {choices.length < 2
               ? 'Salí de Ping y agregá al menos dos equipos.'
               : !from
                 ? 'Tocá el origen y después el destino en el mapa.'
                 : !to
                   ? 'Tocá el destino.'
                   : 'Todo listo para probar la conexión.'}{' '}
-            Ping simulado sin IP ni ICMP. El reloj queda en pausa.
+            {advanced
+              ? 'Se comprueban las rutas IPv4 en ambos sentidos.'
+              : 'Ping simulado sin IP ni ICMP.'}{' '}
+            El reloj queda en pausa.
           </>
         ) : probe.rtt === null ? (
           <div className="ping-error">
             <strong>
               Sin respuesta ·{' '}
-              {probe.out.length > 1
-                ? 'La ida llegó hasta ' + name(probe.out.at(-1)!)
-                : 'Sin ruta desde ' + name(from)}
+              {problem
+                ? problem.leg + ' · ' + name(problem.node)
+                : probe.out.length > 1
+                  ? 'La ida llegó hasta ' + name(probe.out.at(-1)!)
+                  : 'Sin ruta desde ' + name(from)}
             </strong>
+            {problem && (
+              <>
+                {probe.out.length > 1 && <p>Ida · {route(probe.out)}</p>}
+                {probe.back.length > 0 && <p>Vuelta · {route(probe.back)}</p>}
+                <div className="ip-advice">
+                  <b>Asistente IPv4</b>
+                  <p>
+                    {problem.reason} {problem.fix}
+                  </p>
+                  {problem.verified !== undefined && (
+                    <p>Probado en una copia · Respuesta en {number(problem.verified)} ms.</p>
+                  )}
+                  {problem.code !== 'down' && (
+                    <div className="ip-actions">
+                      {problem.suggestion && (
+                        <button
+                          className="action"
+                          onClick={() => applyIp(problem.node, problem.suggestion!)}
+                        >
+                          Aplicar sugerencia
+                        </button>
+                      )}
+                      <button onClick={() => configureIp(problem.node)}>
+                        Configurar IP de {name(problem.node)}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
             {probe.off.map((id) => (
               <p key={id}>
                 {name(id)} está apagado. Salí de Ping, tocá el equipo y elegí Encender.
@@ -197,7 +303,10 @@ export function PingPanel({ control, nodes, links, forecast, time, inspect }: Pr
                   ' Baja la entrega de ' + probe.repair.affected.join(', ') + '.'}
               </p>
             )}
-            <p>El mapa identifica los cortes. La IA estima el riesgo de congestión.</p>
+            <p>
+              {advanced ? 'Diagnóstico IPv4 por reglas.' : 'El mapa identifica los cortes.'} La IA
+              estima el riesgo de congestión.
+            </p>
           </div>
         ) : (
           <>

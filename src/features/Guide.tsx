@@ -12,10 +12,22 @@ export function Guide({ close }: { close: () => void }) {
       <h3>Hacer un ping simulado</h3>
       <p>
         Activá Ping, tocá dos equipos o elegilos en las listas y pulsá Enviar ping. El reloj se
-        pausa. La flecha violeta va y la verde vuelve. El tiempo suma los retardos de los cables. No
-        necesitás una demanda ni direcciones IP. Si hay respuesta, todavía puede faltar capacidad.
-        Volvé a pulsar Ping para editar. Pantalla completa amplía el mapa y Ajustar a pantalla
-        encuadra la red.
+        pausa. La flecha violeta va y la verde vuelve. El tiempo suma los retardos de los cables. En
+        modo simple no necesitás una demanda ni direcciones IP. Si hay respuesta, todavía puede
+        faltar capacidad. Volvé a pulsar Ping para editar. Pantalla completa amplía el mapa y
+        Ajustar a pantalla encuadra la red.
+      </p>
+      <h3>Practicar con IPv4</h3>
+      <p>
+        En Escenarios, elegí Dos redes con IPv4. Hacé ping de PC a Servidor. En Configurar IP, elegí
+        Router B, quitá la ruta y guardá. Repetí el ping. La ida sigue funcionando, pero el router
+        perdió la ruta de vuelta. Revisá la sugerencia y repetí la prueba después de aplicarla.
+      </p>
+      <p>
+        Para tu red, pulsá Avanzado y después Configurar IP. Asigná a cada equipo una dirección
+        única. En cada router, configurá una IP por cable y agregá rutas para las redes remotas en
+        ambos sentidos. Los switches unen equipos de la misma red. Simple conserva la configuración
+        sin usarla. Solo el ping comprueba IPv4.
       </p>
       <h3>Probar una red con tráfico</h3>
       <p>

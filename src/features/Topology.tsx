@@ -79,6 +79,7 @@ function WireView({ id, sourceX: x, sourceY: y, targetX: u, targetY: v, data }: 
       />
       <EdgeLabelRenderer>
         <button
+          data-tight={(Math.abs(y - v) < 32 && Math.abs(u - x) < 116 && !dense) || undefined}
           data-flight={!!hop}
           className={'wire-label nodrag nopan ' + tone + (selected ? ' selected' : '')}
           onClick={(event) => {
@@ -126,6 +127,7 @@ const edgeTypes = { wire: WireView }
 const fit = { padding: 0.25, maxZoom: 1.25 }
 type Diagram = ReactFlowInstance<Device, Wire>
 export function Topology({
+  configureIp,
   probing,
   forecast,
   scenario,
@@ -143,6 +145,7 @@ export function Topology({
   pause,
   time,
 }: {
+  configureIp: (id: string) => void
   probing: boolean
   forecast: Forecast
   scenario: Scenario
@@ -278,7 +281,7 @@ export function Topology({
       ? [
           control.from === node.id ? 'origin' : '',
           control.to === node.id ? 'destination' : '',
-          probe?.off.includes(node.id) ? 'blocked' : '',
+          probe?.problem?.node === node.id || probe?.off.includes(node.id) ? 'blocked' : '',
         ].join(' ')
       : origin === node.id
         ? 'origin'
@@ -319,6 +322,18 @@ export function Topology({
     <>
       {probing ? (
         <PingPanel
+          applyIp={(id, ip) => {
+            try {
+              change(
+                { ...base, nodes: base.nodes.map((n) => (n.id === id ? { ...n, ip } : n)) },
+                false,
+              )
+            } catch (err) {
+              error((err as Error).message)
+            }
+          }}
+          advanced={!!base.advanced}
+          configureIp={configureIp}
           control={control}
           nodes={scenario.nodes}
           links={links}
@@ -393,6 +408,10 @@ export function Topology({
           onNodeClick={(_, node) => {
             setFocus(node.id)
             if (probing) {
+              if (base.advanced && node.data.node.kind === 'switch') {
+                error('El switch solo reenvía paquetes. Elegí un cliente, servidor o router.')
+                return
+              }
               control.pick(node.id)
               return
             }

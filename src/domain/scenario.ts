@@ -1,3 +1,4 @@
+import { ipv4 } from './ipv4.ts'
 import { z } from 'zod'
 import { es } from 'zod/locales'
 
@@ -8,6 +9,7 @@ const up = z.boolean()
 const node = z.object({
   id,
   name: id,
+  ip: ipv4.optional(),
   kind: z.enum(['client', 'router', 'server', 'switch']),
   x: z.number(),
   y: z.number(),
@@ -31,6 +33,7 @@ const event = z.discriminatedUnion('kind', [
 
 const schema = z
   .object({
+    advanced: z.boolean().optional(),
     schemaVersion: z.literal(1, { error: 'Versión incompatible. Usá un escenario de versión 1.' }),
     id,
     name: id,
@@ -62,6 +65,16 @@ const schema = z
       const pair = JSON.stringify([a, b].sort())
       if (pairs.has(pair)) fail(['links', i], 'Enlace duplicado')
       pairs.add(pair)
+    })
+    s.nodes.forEach(({ id, kind, ip }, i) => {
+      if (!ip) return
+      if (kind === 'switch' || (kind === 'router') !== (ip.kind === 'router'))
+        fail(['nodes', i, 'ip'], 'Configuración incompatible con el tipo de equipo')
+      if (ip.kind === 'router')
+        for (const port of ip.ports) {
+          if (!s.links.some((l) => l.id === port.link && (l.a === id || l.b === id)))
+            fail(['nodes', i, 'ip', 'ports'], 'La interfaz no pertenece a este router')
+        }
     })
     s.flows.forEach(({ from, to, profile }, i) => {
       if (!nodes.has(from)) fail(['flows', i, 'from'], 'Nodo inexistente')

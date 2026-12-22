@@ -15,6 +15,7 @@ export type Selection = {
   endpoints?: [string, string]
 }
 type Props = {
+  configureIp: (id: string) => void
   scenario: Scenario
   step: Snapshot
   selection: Selection
@@ -22,7 +23,7 @@ type Props = {
   change: (next: Scenario, reset: boolean) => void
 }
 
-export function Editor({ scenario: s, selection, step, close, change }: Props) {
+export function Editor({ configureIp, scenario: s, selection, step, close, change }: Props) {
   const { key, kind } = selection
   const [id, setId] = useState(selection.id ?? '')
   const [error, setError] = useState('')
@@ -57,6 +58,7 @@ export function Editor({ scenario: s, selection, step, close, change }: Props) {
       if (key === 'nodes') {
         const next: Device = {
           id: id || newId(s.nodes, 'n'),
+          ip: node?.kind === text('kind') ? node.ip : undefined,
           kind: text('kind') as Device['kind'],
           name: text('name').trim(),
           x: value('x'),
@@ -158,6 +160,11 @@ export function Editor({ scenario: s, selection, step, close, change }: Props) {
         <p className="node-state">
           {current.up ? 'Operativo' : 'Apagado'} · Equipo {current.id} · {step.t} s
         </p>
+      )}
+      {s.advanced && key === 'nodes' && node && node.kind !== 'switch' && (
+        <button className="reset" onClick={() => configureIp(node.id)}>
+          Configurar IP de {node.name}
+        </button>
       )}
       {needsEndpoints ? (
         <p>Agregá al menos dos equipos antes de continuar.</p>

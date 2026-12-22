@@ -4,7 +4,29 @@
 
 Laboratorio interactivo en español para explorar qué ocurre cuando falla una ruta. El visitante puede usar la demo sin cuenta ni instalación. El navegador procesa una red ficticia. Todos los recursos de la aplicación se sirven desde el sitio.
 
-## Hacer un ping simulado
+## Probar IPv4 en un minuto
+
+1. Abrí **Escenarios → Dos redes con IPv4**. El modo **Avanzado** ya está seleccionado. En **Ping**, elegí **PC** y **Servidor**. Pulsá **Enviar ping** para ver 14 ms de ida y vuelta.
+2. Abrí **Configurar IP**, elegí **Router B**, pulsá **Quitar ruta 1** y **Guardar IPv4**. Volvé a enviar el ping. El servidor recibe la solicitud, pero su respuesta se detiene en Router B.
+3. El asistente marca el equipo, explica qué red falta y prueba en una copia la ruta hacia `192.168.1.0/24` por `10.0.0.1`. Podés **Aplicar sugerencia** o cargar la ruta manualmente. Repetí el ping y comprobá los 14 ms. **Deshacer** recupera el estado anterior.
+4. Probá **Simple** mientras falta la ruta. Hay respuesta porque ese modo comprueba los cables sin consultar la configuración. Al volver a **Avanzado** se conservan los datos. El modo y las IP viajan con el JSON y se guardan localmente.
+
+### Configurar tu propia red
+
+Conectá los equipos, elegí **Avanzado → Configurar IP** y guardá cada equipo por separado. Podés escribir la máscara como `255.255.255.0`, `24` o `/24`. Este es el ejemplo incluido.
+
+| Equipo | Dirección y máscara | Gateway o ruta estática |
+|---|---|---|
+| PC | 192.168.1.10/24 | 192.168.1.1 |
+| Router A | Hacia PC 192.168.1.1/24 · hacia B 10.0.0.1/30 | 192.168.2.0/24 vía 10.0.0.2 |
+| Router B | Hacia A 10.0.0.2/30 · hacia Servidor 192.168.2.1/24 | 192.168.1.0/24 vía 10.0.0.1 |
+| Servidor | 192.168.2.10/24 | 192.168.2.1 |
+
+Cada cliente o servidor usa una dirección. Cada router tiene una interfaz por cable. Un switch extiende la LAN y no se puede elegir como extremo IPv4. En la misma LAN podés dejar vacío el gateway. Usá IP únicas en el laboratorio, prefijos de interfaz /1 a /30 y rutas /0 a /32. La ruta por defecto se ingresa como red 0.0.0.0 y máscara /0. Se usa el prefijo más largo y se prefiere la red conectada en un empate. El siguiente salto debe ser vecino directo.
+
+**Alcance.** Solo el ping avanzado usa las IP. Las demandas, el caudal, los análisis de capacidad y los datos del predictor siguen usando el camino de menor retardo de la topología. El asistente usa reglas de IPv4 y busca una corrección de un equipo que haga funcionar ambas direcciones. La verificación se limita al par consultado. Otras rutas podrían cambiar. El modelo entrenado estima congestión con datos de tráfico. No se emulan ARP, ICMP real, NAT, VLAN ni protocolos dinámicos.
+
+## Hacer un ping simulado en modo simple
 
 Activá **Ping** en el mapa. Tocá dos dispositivos o elegilos en **Origen** y **Destino**. Pulsá **Enviar ping**. La flecha violeta representa la ida y la verde la respuesta. **Ver resultado** salta la animación. Con movimiento reducido se muestra el resultado directamente. Desactivá **Ping** para volver al editor. **Pantalla completa** amplía el mapa y **Ajustar a pantalla** vuelve a encuadrar los equipos.
 

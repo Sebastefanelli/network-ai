@@ -25,16 +25,30 @@ export function remove(base: Scenario, key: Collection, id: string) {
   const events = base.events.filter((e) =>
     e.kind === 'nodeState' ? e.id === node : links.some((l) => l.id === e.id),
   )
+  const interfaces: string[] = []
   const next = {
     ...base,
-    nodes: base.nodes.filter((n) => n.id !== node),
+    nodes: base.nodes
+      .filter((n) => n.id !== node)
+      .map((n) => {
+        if (n.ip?.kind !== 'router') return n
+        const ports = n.ip.ports.filter((p) => {
+          if (!links.some((l) => l.id === p.link)) return true
+          interfaces.push(n.name + ' · ' + p.address)
+          return false
+        })
+        return { ...n, ip: { ...n.ip, ports } }
+      }),
     links: base.links.filter((l) => !links.includes(l)),
     flows: base.flows.filter((f) => !flows.includes(f)),
     events: base.events.filter((e) => !events.includes(e)),
   }
   const removed = [...links, ...flows]
     .map((item) => item.id)
-    .concat(events.map((e) => eventText(e)))
+    .concat(
+      events.map((e) => eventText(e)),
+      interfaces,
+    )
   return { next, removed }
 }
 export function eventText(e: NetworkEvent) {

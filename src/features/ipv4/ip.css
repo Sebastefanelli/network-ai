@@ -1,0 +1,136 @@
+.ip-mode,
+.ip-mode > div,
+.ip-open {
+  display: flex;
+  align-items: center;
+}
+.ip-mode {
+  padding: 8px 16px;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  background: light-dark(#f8faff, #142238);
+}
+.ip-mode > div {
+  padding: 3px;
+  background: light-dark(#e7edf7, #0c1829);
+  border-radius: 10px;
+}
+.ip-mode button {
+  padding: 7px 10px;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--muted);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.ip-mode button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--surface);
+  box-shadow: 0 1px 4px #18295122;
+}
+.ip-mode .ip-open {
+  color: var(--blue);
+  gap: 5px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.ip-mode small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ip-settings {
+  line-height: 1.4;
+}
+.ip-settings .ip-hint {
+  padding: 12px;
+  background: light-dark(#eff5ff, #203964);
+  border-radius: 9px;
+}
+.ip-settings legend {
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--blue);
+  padding: 0 6px;
+}
+.ip-settings fieldset {
+  margin: 0;
+  padding: 14px;
+}
+.ip-settings .fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.ip-settings .fields label {
+  overflow-wrap: anywhere;
+}
+.ip-settings input {
+  min-width: 0;
+}
+.ip-settings button {
+  min-height: 36px;
+  gap: 6px;
+}
+.ping-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ping-address select {
+  max-width: 100%;
+  margin-left: 4px;
+}
+@media (max-width: 480px) {
+  .ip-settings .fields {
+    grid-template-columns: 1fr;
+  }
+}
+@container (max-width:520px) {
+  .ip-mode {
+    padding: 8px;
+    gap: 6px;
+  }
+  .ip-mode button {
+    padding-inline: 7px;
+  }
+  .ip-mode small {
+    font-size: 12px;
+  }
+}
+.map .diagram .wire-label[data-tight] {
+  margin-top: -62px;
+}
+.ip-advice {
+  border-left: 3px solid var(--blue);
+  background: var(--surface);
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin: 8px 0;
+  display: grid;
+  gap: 4px;
+}
+.ip-advice b {
+  color: var(--blue);
+}
+.ip-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  margin-top: 4px;
+}
+.ip-actions button {
+  color: var(--blue);
+  font-weight: bold;
+  min-height: 36px;
+  font-size: 13px;
+}
+.ip-actions .action {
+  background: var(--primary);
+  color: white;
+  padding: 8px 12px;
+  margin: 0;
+}

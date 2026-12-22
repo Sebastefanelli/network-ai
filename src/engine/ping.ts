@@ -1,9 +1,29 @@
+import { ipPing } from './ipAdvice'
+import { type Endpoints, type Problem } from './ipPing'
 import type { Scenario } from '../domain/scenario'
 import { simulate, stateAt } from './simulate'
 import { createRouter } from './routing'
 
 export type Hop = { id: string; forward: boolean; from: string; to: string; leg: 'Ida' | 'Vuelta' }
-export function ping(base: Scenario, t: number, from: string, to: string) {
+export type Probe = {
+  out: string[]
+  back: string[]
+  hops: Hop[]
+  broken: string[]
+  off: string[]
+  rtt: number | null
+  disconnected?: boolean
+  problem?: Problem
+  repair?: { rtt: number; previous: number; delivered: number; affected: string[] }
+}
+export function ping(
+  base: Scenario,
+  t: number,
+  from: string,
+  to: string,
+  ports: Endpoints = {},
+): Probe {
+  if (base.advanced) return ipPing(base, t, from, to, ports)
   const { nodes, links } = stateAt(base, t)
   const route = createRouter(nodes, links)
   const request = route(from, to)
@@ -76,4 +96,3 @@ export function ping(base: Scenario, t: number, from: string, to: string) {
   } else off.push(...[from, to].filter((id) => down.has(id)))
   return { out, back: [], rtt: null, hops, broken, off, repair, disconnected: !candidate }
 }
-export type Probe = ReturnType<typeof ping>
