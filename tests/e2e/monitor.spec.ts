@@ -12,6 +12,11 @@ test('oficina, riesgo, saturación y solución comprobada', async ({ page }) => 
   const monitor = page.locator('#monitor')
   await expect(monitor).toContainText('Router principal → Switch A')
   await expect(monitor).toContainText('95 de 100 Mbps')
+  await expect(monitor.locator('.live-forecast')).toContainText('95 % de carga')
+  await expect(monitor.locator('.probability')).toContainText('56,22 %')
+  await monitor.locator('summary').click()
+  await expect(monitor.getByText(/Alerta desde 43,95 %/)).toBeVisible()
+  await monitor.locator('summary').click()
   const map = page.locator('.grid')
   await map.screenshot({ path: test.info().outputPath('oficina.png') })
   const overlap = await page.locator('.diagram').evaluate((diagram) => {

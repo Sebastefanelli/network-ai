@@ -13,7 +13,13 @@ export function routeChange(before: Snapshot, after: Snapshot) {
   const flows = after.flows.flatMap((flow) => {
     const old = previous.get(flow.id)
     if (!old || (!old.demand && !flow.demand)) return []
-    if (old.path.length === flow.path.length && old.path.every((node, i) => node === flow.path[i]))
+    const previousPath = old.partial ?? old.path
+    const currentPath = flow.partial ?? flow.path
+    if (
+      !!old.partial === !!flow.partial &&
+      previousPath.length === currentPath.length &&
+      previousPath.every((node, i) => node === currentPath[i])
+    )
       return []
     return [{ before: old, after: flow }]
   })

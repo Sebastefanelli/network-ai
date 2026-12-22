@@ -6,8 +6,8 @@ export function Guide({ close }: { close: () => void }) {
       <h3>Seguir los paquetes</h3>
       <p>
         Reproducir pone el reloj en marcha. Los sobres indican por dónde y en qué sentido viajan los
-        datos entregados. Su cantidad y velocidad son ilustrativas. Paquetes permite ocultarlos. Al
-        cortar un cable en pausa, el mapa muestra el desvío unos segundos sin avanzar el reloj.
+        datos por cada cable. Su cantidad y velocidad son ilustrativas. Paquetes permite ocultarlos.
+        Al cortar un cable en pausa, el mapa muestra el desvío unos segundos sin avanzar el reloj.
       </p>
       <h3>Hacer un ping simulado</h3>
       <p>
@@ -27,7 +27,9 @@ export function Guide({ close }: { close: () => void }) {
         Para tu red, pulsá Avanzado y después Configurar IP. Asigná a cada equipo una dirección
         única. En cada router, configurá una IP por cable y agregá rutas para las redes remotas en
         ambos sentidos. Los switches unen equipos de la misma red. Simple conserva la configuración
-        sin usarla. Solo el ping comprueba IPv4.
+        sin usarla. En Avanzado, la demanda necesita una ruta de ida y el ping también requiere la
+        vuelta. Quitá la ruta del Router A para ver cómo se detienen los sobres en ese equipo y
+        revisá la corrección en Diagnóstico en vivo.
       </p>
       <h3>Probar una red con tráfico</h3>
       <p>

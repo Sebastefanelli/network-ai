@@ -1,22 +1,9 @@
 import type { Scenario } from '../domain/scenario'
 import { createRouter } from './routing.ts'
 
-export function stateAt(base: Scenario, t: number) {
-  const nodes = structuredClone(base.nodes)
-  const links = structuredClone(base.links)
-  const events = []
-  for (const event of base.events) {
-    if (event.t > t) break
-    if (event.t === t) events.push({ ...event })
-    if (event.kind === 'nodeState') nodes.find((n) => n.id === event.id)!.up = event.up
-    else {
-      const link = links.find((l) => l.id === event.id)!
-      if (event.kind === 'capacity') link.capacityMbps = event.capacityMbps
-      else link.up = event.up
-    }
-  }
-  return { nodes, links, events }
-}
+import { stateAt } from './state.ts'
+import { traceTraffic } from './ipPing.ts'
+export { stateAt }
 
 function direction(capacity: number) {
   return { capacity, demand: 0, delivered: 0 }
@@ -37,10 +24,12 @@ function freeze<T extends object>(value: T): Readonly<T> {
 export function simulate(base: Scenario, t = 0) {
   if (!Number.isInteger(t) || t < 0 || t >= 600)
     throw new RangeError('Usá un segundo entre 0 y 599')
-  const { nodes, links, events } = stateAt(base, t)
+  const state = stateAt(base, t)
+  const { nodes, links, events } = state
   const down = new Set(nodes.filter((n) => !n.up).map((n) => n.id))
   for (const link of links) if (down.has(link.a) || down.has(link.b)) link.up = false
-  const route = createRouter(nodes, links)
+  const route = base.advanced ? undefined : createRouter(nodes, links)
+  const indices = new Map(links.map((link, i) => [link.id, i]))
   const counters = links.map((l) => ({
     forward: direction(l.capacityMbps),
     reverse: direction(l.capacityMbps),
@@ -52,28 +41,37 @@ export function simulate(base: Scenario, t = 0) {
       if (point.t > t) break
       demand = point.mbps
     }
-    const result = route(from, to)
-    const directions =
-      result?.hops.map(({ index, forward }) =>
-        forward ? counters[index].forward : counters[index].reverse,
-      ) ?? []
+    const ip = base.advanced ? traceTraffic(state, from, to) : undefined
+    const physical = route?.(from, to)
+    const hops = ip
+      ? ip.hops.map((h) => ({ index: indices.get(h.id)!, forward: h.forward }))
+      : (physical?.hops ?? [])
+    const directions = hops.map(({ index, forward }) =>
+      forward ? counters[index].forward : counters[index].reverse,
+    )
+    const delayMs = ip?.delayMs ?? physical?.delayMs ?? null
+    const path = ip ? ip.out : (physical?.path ?? [])
+    const problem = ip?.problem
     for (const d of directions) d.demand += demand
-    return { id, demand, result, directions }
+    return { id, demand, delayMs, path, problem, directions }
   })
 
   // Repartir solo después de acumular toda la demanda ofrecida.
-  const flows = routed.map(({ id, demand, result, directions }) => {
-    let factor = result ? 1 : 0
+  const flows = routed.map(({ id, demand, delayMs, path, problem, directions }) => {
+    let factor = 1
     for (const d of directions) if (d.demand > 0) factor = Math.min(factor, d.capacity / d.demand)
-    const delivered = demand * factor
-    for (const d of directions) d.delivered += delivered
+    // La carga recorre el tramo válido aunque nunca llegue al destino.
+    const forwarded = demand * factor
+    for (const d of directions) d.delivered += forwarded
+    const delivered = delayMs === null ? 0 : forwarded
     return {
       id,
       demand,
       delivered,
-      path: result?.path ?? [],
-      delayMs: result?.delayMs ?? null,
-      reason: !result ? 'Sin ruta' : factor < 1 ? 'Capacidad insuficiente' : null,
+      path: delayMs === null ? [] : path,
+      ...(problem ? { problem, partial: path } : {}),
+      delayMs,
+      reason: delayMs === null ? 'Sin ruta' : factor < 1 ? 'Capacidad insuficiente' : null,
     }
   })
   const totals = {

@@ -97,7 +97,9 @@ export function FlowSummary({
           </b>
           <p>
             {offline
-              ? 'Revisá los equipos y enlaces de la ruta.'
+              ? snapshot.flows.some((f) => f.problem)
+                ? 'Revisá el diagnóstico IPv4 de la demanda.'
+                : 'Revisá los equipos y enlaces de la ruta.'
               : limit
                 ? 'El enlace ' +
                   limit.id +

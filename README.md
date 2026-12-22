@@ -15,6 +15,12 @@ La primera visita ofrece un lienzo vacío y cuatro escenarios guiados. Si ya hay
 - **Armar una red**. Elegí **Escenarios → Nueva red vacía**. Arrastrá un cliente y un servidor al mapa o elegí cada equipo y tocá dónde ubicarlo. Para usar el teclado, elegí el equipo y pulsá **Configurar**. Seleccioná **Cable**, tocá los dos equipos y guardá el enlace. Con **Demandas** indicá cuántos Mbps enviar.
 - **Modo noche**. Pulsá la luna junto a la ayuda. El sol vuelve al modo claro. La interfaz toma el tema inicial del sistema y recuerda tu elección en el navegador si tiene almacenamiento disponible.
 
+## Cómo leer Red de oficina
+
+En Router principal → Switch A, de 20 a 24 s se piden 95 de 100 Mbps. El riesgo a diez segundos baja de 56,22 % a 46,02 % porque en la ventana de veinte muestras se reemplazan valores del 60 % por otros del 95 %. Al subir el promedio con la carga actual fija, el coeficiente negativo del promedio reduce el puntaje. La alerta sigue activa desde el umbral del 43,95 %. A los 25 s se piden 120 Mbps, se transmiten 100 y el riesgo futuro sube al 98,05 %. El pronóstico ignora el perfil futuro.
+
+La regresión se optimizó para clasificar alertas. En las 519 ventanas de prueba sintéticas con estimación entre 45 % inclusive y 60 % exclusivo, el promedio previsto fue 51,86 % y la frecuencia observada fue 30,83 %. El porcentaje puede sobreestimar el riesgo. Las ventanas se solapan y no son ensayos independientes.
+
 ## Probar IPv4 en un minuto
 
 1. Abrí **Escenarios → Dos redes con IPv4**. El modo **Avanzado** ya está seleccionado. En **Ping**, elegí **PC** y **Servidor**. Pulsá **Enviar ping** para ver 14 ms de ida y vuelta.
@@ -35,7 +41,9 @@ Conectá los equipos, elegí **Avanzado → Configurar IP** y guardá cada equip
 
 Cada cliente o servidor usa una dirección. Cada router tiene una interfaz por cable. Un switch extiende la LAN y no se puede elegir como extremo IPv4. En la misma LAN podés dejar vacío el gateway. Usá IP únicas en el laboratorio, prefijos de interfaz /1 a /30 y rutas /0 a /32. La ruta por defecto se ingresa como red 0.0.0.0 y máscara /0. Se usa el prefijo más largo y se prefiere la red conectada en un empate. El siguiente salto debe ser vecino directo.
 
-**Alcance.** Solo el ping avanzado usa las IP. Las demandas, el caudal, los análisis de capacidad y los datos del predictor siguen usando el camino de menor retardo de la topología. El asistente usa reglas de IPv4 y busca una corrección de un equipo que haga funcionar ambas direcciones. La verificación se limita al par consultado. Otras rutas podrían cambiar. El modelo entrenado estima congestión con datos de tráfico. No se emulan ARP, ICMP real, NAT, VLAN ni protocolos dinámicos.
+**Ver dónde se detiene el tráfico.** En Dos redes con IPv4, quitá la ruta del Router A y guardá. Pulsá **Reproducir**. Los 40 Mbps llegan hasta A. El signo de exclamación indica el último equipo alcanzado. El servidor recibe 0 Mbps. Revisá **Diagnóstico en vivo** y aplicá la corrección de la ruta 192.168.2.0/24 vía 10.0.0.2. El envío recupera 40 Mbps y 7 ms de ida. Podés deshacerlo.
+
+**Alcance.** En Avanzado, las demandas comprueban la ida y el ping comprueba también el regreso. Para simular respuestas con caudal, creá otra demanda en sentido contrario. Si un router es destino de una demanda se usa su primera interfaz configurada. Un envío bloqueado consume capacidad hasta el último salto válido. Solo el caudal que llega al destino se suma al total entregado. El asistente usa reglas IPv4, busca una corrección de un equipo y muestra el efecto en las demás demandas en ese instante. El modelo entrenado estima congestión con las cargas simuladas. No se emulan ARP, ICMP real, NAT, VLAN ni protocolos dinámicos.
 
 ## Hacer un ping simulado en modo simple
 

@@ -1,11 +1,13 @@
+import { stateAt, simulate, type Snapshot } from './simulate'
+import { compare } from './recommendations'
 import { contains, freeAddress, ipv4, network, type IpConfig } from '../domain/ipv4'
 import type { Scenario } from '../domain/scenario'
-import { traceIp, type Endpoints, type Problem } from './ipPing'
+import { traceTraffic, traceIp, type Endpoints, type Problem } from './ipPing'
 import type { Probe } from './ping'
 
 type Option = { config: IpConfig; message: string }
 
-// Generar hipótesis de un solo equipo. El mismo motor debe confirmar ambos sentidos.
+// Generar hipótesis de un solo equipo.
 function* hypotheses(
   base: Scenario,
   problem: Problem,
@@ -106,4 +108,28 @@ export function ipPing(
     break
   }
   return result
+}
+
+// Una demanda prueba únicamente la ida. Medimos el efecto en las demás demandas
+// antes de ofrecer la configuración, incluso cuando el ping de vuelta fallaría.
+export function trafficRepair(base: Scenario, step: Snapshot, id: string) {
+  const flow = base.flows.find((f) => f.id === id)
+  const issue = step.flows.find((f) => f.id === id)?.problem
+  if (!flow || !issue) return
+  for (const { config, message } of hypotheses(base, issue, flow.to)) {
+    if (!ipv4.safeParse(config).success) continue
+    const candidate = {
+      ...base,
+      nodes: base.nodes.map((n) => (n.id === issue.node ? { ...n, ip: config } : n)),
+    }
+    if (traceTraffic(stateAt(candidate, step.t), flow.from, flow.to).delayMs === null) continue
+    const after = simulate(candidate, step.t)
+    const affected = compare(step, after).changes.filter((c) => c.before.id !== id)
+    return {
+      candidate,
+      message,
+      delivery: after.flows.find((f) => f.id === id)!.delivered,
+      affected,
+    }
+  }
 }

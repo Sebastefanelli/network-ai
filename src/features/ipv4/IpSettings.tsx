@@ -16,7 +16,7 @@ export function IpMode({
 }) {
   return (
     <div className="ip-mode">
-      <div role="group" aria-label="Modo de ping">
+      <div role="group" aria-label="Modo de red">
         <button aria-pressed={!base.advanced} onClick={() => base.advanced && toggle()}>
           Simple
         </button>
@@ -36,8 +36,8 @@ export function IpMode({
       )}
       <small>
         {base.advanced
-          ? 'El ping usa IPv4. Los Mbps se simulan por topología.'
-          : 'Ping por cables · Avanzado usa IP y rutas.'}
+          ? 'IPv4 · El tráfico necesita ida y el ping también vuelta.'
+          : 'Por cables · Avanzado usa IP y rutas.'}
       </small>
     </div>
   )

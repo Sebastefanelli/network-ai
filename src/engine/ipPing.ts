@@ -1,7 +1,7 @@
 import type { Scenario } from '../domain/scenario'
-import { contains, network, type IpConfig, type StaticRoute } from '../domain/ipv4'
-import { createRouter } from './routing'
-import { stateAt } from './simulate'
+import { contains, network, type IpConfig, type StaticRoute } from '../domain/ipv4.ts'
+import { createRouter } from './routing.ts'
+import { stateAt } from './state.ts'
 import type { Hop, Probe } from './ping'
 
 type Nic = { node: string; address: string; prefix: number; link?: string }
@@ -27,7 +27,33 @@ export function traceIp(
   to: string,
   ports: Endpoints,
 ): Probe {
-  const { nodes, links } = stateAt(base, t)
+  const { delayMs, ...result } = trace(stateAt(base, t), from, to, ports, true)
+  return { ...result, rtt: delayMs }
+}
+
+type State = ReturnType<typeof stateAt>
+type Trace = Omit<Probe, 'rtt'> & { delayMs: number | null }
+
+export function traceTraffic(state: State, from: string, to: string) {
+  const result = trace(state, from, to, {}, false)
+  if (result.off.length && !result.problem)
+    result.problem = {
+      leg: 'Ida',
+      node: result.off[0],
+      code: 'down',
+      reason: 'El equipo está apagado.',
+      fix: 'Encendelo para restablecer el tráfico.',
+    }
+  return result
+}
+
+function trace(
+  { nodes, links }: State,
+  from: string,
+  to: string,
+  ports: Endpoints,
+  roundTrip: boolean,
+) {
   const byId = new Map(nodes.map((n) => [n.id, n]))
   const nics: Nic[] = nodes.flatMap<Nic>(({ id, ip }) =>
     !ip
@@ -40,7 +66,7 @@ export function traceIp(
   const endpoint = (id: string, link?: string) => owned(id).find((p) => !link || p.link === link)
   const source = endpoint(from, ports.source),
     target = endpoint(to, ports.target)
-  const result: Probe = { rtt: null, out: [], back: [], hops: [], broken: [], off: [] }
+  const result: Trace = { delayMs: null, out: [], back: [], hops: [], broken: [], off: [] }
   let delay = 0
   // Un salto IPv4 solo atraviesa switches. Cada interfaz del router sale por su cable.
   function segment(a: Nic, b: Nic, restore = false) {
@@ -160,7 +186,7 @@ export function traceIp(
           return fail(
             'down',
             'Se interrumpió el tramo hacia ' + byId.get(next.node)!.name + '.',
-            'Recuperá los equipos o cables marcados y repetí el ping.',
+            'Restaurá el cable o encendé los equipos de ese tramo.',
           )
         }
         if (host && next === dest)
@@ -238,7 +264,8 @@ export function traceIp(
       return result
     }
   }
-  result.problem = walk(source!, target!, 'Ida') ?? walk(target!, source!, 'Vuelta')
-  if (!result.problem) result.rtt = delay
+  result.problem = walk(source!, target!, 'Ida')
+  if (roundTrip && !result.problem) result.problem = walk(target!, source!, 'Vuelta')
+  if (!result.problem) result.delayMs = delay
   return result
 }

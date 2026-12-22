@@ -211,10 +211,18 @@
 .live-forecast small {
   font-size: 13px;
 }
-.readings .finding.down p {
+.readings .finding.down:not(.ip-failure) p {
   display: none;
 }
 .monitor .readings .detail {
   min-height: 26px;
   font-size: 13px;
+}
+.live-forecast details {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.live-forecast summary {
+  cursor: pointer;
+  font-weight: 600;
 }

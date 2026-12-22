@@ -134,3 +134,35 @@
   padding: 8px 12px;
   margin: 0;
 }
+.ip-failure {
+  padding: 10px 12px;
+  background: light-dark(#fff4f2, #351e2b);
+  border-radius: 10px;
+  border-left: 3px solid light-dark(#c22038, #ff99a8);
+}
+.ip-failure button {
+  margin: 4px 10px 0 0;
+}
+.ip-failure select {
+  display: block;
+  width: 100%;
+  margin: 4px 0 10px;
+}
+.diagram .traffic-stop .device {
+  outline: 4px dashed light-dark(#c22038, #ff99a8);
+}
+.traffic-stop .stop-badge {
+  font-size: 18px;
+  z-index: 1;
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  background: #ae1830;
+  color: white;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  width: 24px;
+  line-height: 24px;
+  text-align: center;
+  font-weight: 800;
+}

@@ -94,7 +94,7 @@ export function TrafficMap({
             className="packet-toggle"
             aria-pressed={packets}
             onClick={() => show(!packets)}
-            title="Los sobres representan el tráfico entregado"
+            title="Los sobres representan el tráfico que cruza cada cable"
           >
             <Mail size={16} />
             Paquetes

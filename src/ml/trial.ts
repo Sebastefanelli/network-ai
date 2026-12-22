@@ -7,7 +7,11 @@ export function planTrial(step: Snapshot, samples: number) {
   if (!step.links.length)
     return { message: 'Conectá dos equipos con Cable para poder probar la IA.' }
   if (!step.flows.length) return { create: true }
-  if (step.flows.every((f) => !f.path.length))
+  if (step.flows.every((f) => f.problem && (f.partial?.length ?? 0) < 2))
+    return {
+      message: 'El tráfico no sale del origen. Revisá el diagnóstico IPv4 antes de probar la IA.',
+    }
+  if (step.flows.every((f) => !f.path.length && (f.partial?.length ?? 0) < 2))
     return { message: 'No hay una ruta activa. Revisá los equipos y cables antes de probar la IA.' }
   if (samples >= WINDOW && step.t + HORIZON <= 599) return { stop: step.t + HORIZON }
   const duration = WINDOW - Math.max(1, samples) + 1

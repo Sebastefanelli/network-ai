@@ -56,6 +56,8 @@ export function Finding({ issue, link, name }: { issue: Issue; link: LinkResult;
 }
 
 type Props = {
+  failure?: React.ReactNode
+  threshold?: number
   diagnosis: Diagnosis
   step: Snapshot
   name: Name
@@ -67,6 +69,8 @@ type Props = {
   forecast: Forecast
 }
 export function Monitor({
+  failure,
+  threshold,
   diagnosis,
   rerouted,
   step,
@@ -91,11 +95,13 @@ export function Monitor({
         <small>{step.t} s</small>
       </h2>
       <div className="readings" aria-live={playing ? 'off' : 'polite'}>
-        {disconnected && (
-          <p>
-            Hay equipos sin ruta. Revisá los cables y equipos apagados, o conectá los dos extremos.
-          </p>
-        )}
+        {failure ??
+          (disconnected && (
+            <p>
+              Hay equipos sin ruta. Revisá los cables y equipos apagados, o conectá los dos
+              extremos.
+            </p>
+          ))}
         {issues.map((issue) => (
           <div key={JSON.stringify([issue.id, issue.direction])}>
             <Finding issue={issue} name={name} link={step.links.find((l) => l.id === issue.id)!} />
@@ -115,6 +121,7 @@ export function Monitor({
         )}
       </div>
       <LiveForecast
+        threshold={threshold}
         diagnosis={diagnosis}
         name={name}
         step={step}

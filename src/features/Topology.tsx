@@ -27,7 +27,7 @@ import type { Scenario } from '../domain/scenario'
 import type { LinkResult } from '../engine/simulate'
 import { number, status } from './status'
 
-type Device = Node<{ node: Scenario['nodes'][number]; active: boolean }>
+type Device = Node<{ node: Scenario['nodes'][number]; active: boolean; stopped: boolean }>
 type Wire = Edge<{
   hop?: Hop
   trace: string
@@ -40,11 +40,16 @@ type Wire = Edge<{
   selected: boolean
 }>
 
-function DeviceView({ data: { node, active } }: NodeProps<Device>) {
+function DeviceView({ data: { node, active, stopped } }: NodeProps<Device>) {
   return (
     <div className={'device ' + node.kind + (node.up ? ' ' : ' down ') + (active ? 'active' : '')}>
       <Handle type="target" position={Position.Left} />
       <SymbolDevice kind={node.kind} />
+      {stopped && (
+        <b className="stop-badge" aria-label="Tráfico detenido">
+          !
+        </b>
+      )}
       <span>
         {node.name}
         {!node.up && ' · Apagado'}
@@ -135,6 +140,7 @@ export function Topology({
   scenario,
   issues,
   links,
+  stops,
   path,
   selected,
   inspect,
@@ -154,6 +160,7 @@ export function Topology({
   scenario: Scenario
   issues: Issue[]
   links: LinkResult[]
+  stops: string[]
   path: string[]
   selected: string | null
   inspect: (id: string) => void
@@ -298,9 +305,9 @@ export function Topology({
           control.to === node.id ? 'destination' : '',
           probe?.problem?.node === node.id || probe?.off.includes(node.id) ? 'blocked' : '',
         ].join(' ')
-      : origin === node.id
-        ? 'origin'
-        : '',
+      : [origin === node.id ? 'origin' : '', stops.includes(node.id) ? 'traffic-stop' : ''].join(
+          ' ',
+        ),
     width: size,
     height: size,
     measured: { width: size, height: size },
@@ -308,7 +315,11 @@ export function Topology({
       { type: 'target', position: Position.Left, x: 0, y: size / 2, width: 1, height: 1 },
       { type: 'source', position: Position.Right, x: size, y: size / 2, width: 1, height: 1 },
     ],
-    data: { node, active: probing ? !!probe?.out.includes(node.id) : path.includes(node.id) },
+    data: {
+      node,
+      stopped: !probing && stops.includes(node.id),
+      active: probing ? !!probe?.out.includes(node.id) : path.includes(node.id),
+    },
   }))
   const dense = nodes.length >= 7
   const alerts = new Map([...issues].reverse().map((issue) => [issue.id, issue]))

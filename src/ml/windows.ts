@@ -8,7 +8,9 @@ export type Observation = { key: string; t: number; signature: string; load: num
 // La identidad incluye la ruta completa de cada flujo, incluso si sigue usando este salto.
 export function observe(step: Snapshot): Observation[] {
   const routes = new Map<string, string[]>()
-  for (const { id, path } of step.flows) {
+  for (const flow of step.flows) {
+    const { id } = flow
+    const path = flow.partial ?? flow.path
     const route = JSON.stringify([id, path])
     for (let i = 1; i < path.length; i++) {
       const pair = JSON.stringify([path[i - 1], path[i]])

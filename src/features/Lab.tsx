@@ -1,3 +1,4 @@
+import { TrafficIssue } from './ipv4/TrafficIssue'
 import { campus } from '../scenarios/campus'
 import { IpMode, IpSettings } from './ipv4/IpSettings'
 import { TrafficMap } from './traffic/TrafficMap'
@@ -99,6 +100,10 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
   }
   if (!lab.ready) return <p className="wrap">Abriendo laboratorio…</p>
   const diagnosis = diagnose(step, lab.forecast)
+  const failures = step.flows.filter((f) => f.problem && f.demand)
+  const stops = failures.map(
+    (f) => f.partial?.at(-1) ?? scenario.flows.find((d) => d.id === f.id)!.from,
+  )
   const empty = !nodes.length
   const wired = !!step.links.length
   const plan = planTrial(step, diagnosis.samples)
@@ -202,15 +207,17 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
                     ? 'Elegí Cable y tocá dos equipos para unirlos.'
                     : !step.flows.length
                       ? 'Probá Ping para comprobar la conexión o creá una demanda para simular tráfico.'
-                      : step.totals.disconnected
-                        ? 'Hay equipos sin ruta. Revisá los cables y los equipos apagados.'
-                        : step.totals.unmet
-                          ? 'La red no cubre la demanda. Compará las mejoras antes de aplicar cambios.'
-                          : scenario.id === campus.id && scenario.advanced
-                            ? 'Probá un ping de PC a Servidor y quitá la ruta del Router B para estudiar la vuelta.'
-                            : speed
-                              ? 'Seguí el tráfico y revisá los avisos sobre los cables.'
-                              : 'Reproducí el tráfico, probá un ping o cortá un enlace para ver qué cambia.'}
+                      : failures.length
+                        ? 'El signo de exclamación marca dónde se frena el tráfico. Revisá el diagnóstico en vivo.'
+                        : step.totals.disconnected
+                          ? 'Hay equipos sin ruta. Revisá los cables y los equipos apagados.'
+                          : step.totals.unmet
+                            ? 'La red no cubre la demanda. Compará las mejoras antes de aplicar cambios.'
+                            : scenario.id === campus.id && scenario.advanced
+                              ? 'Quitá la ruta del Router A para frenar el tráfico o la del Router B para probar la vuelta con Ping.'
+                              : speed
+                                ? 'Seguí el tráfico y revisá los avisos sobre los cables.'
+                                : 'Reproducí el tráfico, probá un ping o cortá un enlace para ver qué cambia.'}
             </p>
           </div>
           {wired && (
@@ -326,7 +333,7 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
             speed={speed}
             dense={nodes.length >= 7}
             time={step.t}
-            active={step.totals.delivered > 0}
+            active={step.links.some((l) => l.forward.delivered || l.reverse.delivered)}
             toggle={() => command(speed ? 0 : lab.rate)}
             risk={diagnosis.issues.some((i) => i.kind === 'risk' || i.kind === 'reference')}
           >
@@ -345,7 +352,8 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
                 pause={() => command(0)}
                 time={step.t}
                 links={step.links}
-                path={step.flows.flatMap((f) => f.path)}
+                stops={stops}
+                path={step.flows.flatMap((f) => f.partial ?? f.path)}
                 selected={selected}
                 inspect={inspect}
                 paused={!speed}
@@ -366,6 +374,18 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
               <>
                 {step.links.length > 0 && (
                   <Monitor
+                    failure={
+                      failures.length ? (
+                        <TrafficIssue
+                          base={scenario}
+                          step={step}
+                          name={name}
+                          open={configureIp}
+                          apply={change}
+                        />
+                      ) : undefined
+                    }
+                    threshold={lab.model?.threshold}
                     diagnosis={diagnosis}
                     rerouted={!!lab.reroute}
                     step={step}

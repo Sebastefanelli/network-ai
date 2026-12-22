@@ -102,9 +102,12 @@ export function Inspector({
 } & Props) {
   const direction = issues[0]?.direction
   const [from, to] = direction === 'reverse' ? [link.b, link.a] : [link.a, link.b]
-  const contributors = step.flows.filter(
-    (flow) => flow.demand > 0 && flow.path.some((id, i) => id === from && flow.path[i + 1] === to),
-  )
+  const contributors = step.flows
+    .map((f) => ({ ...f, path: f.partial ?? f.path }))
+    .filter(
+      (flow) =>
+        flow.demand > 0 && flow.path.some((id, i) => id === from && flow.path[i + 1] === to),
+    )
   return (
     <Dialog className="inspector" title={'Enlace ' + link.id} close={close}>
       <Status link={link} />
@@ -123,6 +126,7 @@ export function Inspector({
             {contributors.map((f) => (
               <li key={f.id}>
                 {name(f.path[0])} → {name(f.path.at(-1)!)} · {number(f.demand)} Mbps
+                {f.partial ? ' · Detenido' : ''}
               </li>
             ))}
           </ul>

@@ -64,3 +64,18 @@ test('tras el corte separa la saturación observada del pronóstico nuevo', () =
   expect(ready.highest?.score).toBeGreaterThan(0.9)
   expect(run(base, 44, null).highest).toBeUndefined()
 })
+
+test('oficina distingue el riesgo a 10 s de la demanda presente y no lee el salto futuro', () => {
+  const flat = structuredClone(office)
+  for (const flow of flat.flows) flow.profile = flow.profile.filter((p) => p.t < 25)
+  for (const [i, score] of [56.22, 53.2, 50.49, 48.09, 46.02, 98.05].entries()) {
+    const t = i + 20
+    const current = run(office, t).highest!
+    expect(current).toMatchObject({ id: 'ra', direction: 'forward', alert: true })
+    expect(current.score * 100).toBeCloseTo(score, 2)
+    expect(simulate(office, t).links.find((l) => l.id === 'ra')!.forward.demand).toBe(
+      t < 25 ? 95 : 120,
+    )
+    if (t < 25) expect(run(flat, t).highest).toEqual(current)
+  }
+})

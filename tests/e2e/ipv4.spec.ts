@@ -116,3 +116,41 @@ test('aplicar una sugerencia y deshacerla en una red sin configuración previa',
   await button(page, 'Enviar ping').click()
   await expect(panel).toContainText('IP duplicada')
 })
+
+test('el tráfico llega hasta A, la corrección recupera el envío y se puede deshacer', async ({
+  page,
+}) => {
+  await page.goto('./')
+  page.on('dialog', (d) => d.accept())
+  await page.getByLabel('Escenario', { exact: true }).selectOption('campus')
+  await button(page, 'Configurar IP').click()
+  await page.getByLabel('Equipo IPv4').selectOption('r1')
+  await button(page, 'Quitar ruta 1').click()
+  await button(page, 'Guardar IPv4').click()
+  const issue = page.locator('.ip-failure')
+  await expect(issue.getByText('Tráfico detenido en Router A')).toBeVisible()
+  await expect(issue).toContainText('192.168.2.0/24 con siguiente salto 10.0.0.2')
+  await expect(issue).toContainText('Llegarían 40 Mbps')
+  await expect(page.locator('.traffic-stop')).toHaveAttribute('data-id', 'r1')
+  await expect(page.locator('.stop-badge')).toBeVisible()
+  await expect(page.locator('.route-notice')).toContainText('PC → Router A · Detenido')
+  await button(page, 'Reproducir').click()
+  await expect(page.locator('.map')).toHaveAttribute('data-motion', 'running')
+  await expect(page.locator('.stream')).toHaveCount(1)
+  await expect(page.getByTestId('rf__edge-lan1').locator('.stream')).toHaveAttribute(
+    'data-mbps',
+    '40',
+  )
+  await expect(page.locator('#resumen')).toContainText('0 / 40 Mbps')
+  await button(page, 'Pausar').click()
+  await page.locator('.grid').screenshot({ path: test.info().outputPath('detenido.png') })
+  await button(page, 'Aplicar corrección IPv4').click()
+  await expect(issue).toHaveCount(0)
+  await expect(page.locator('.stream')).toHaveCount(3)
+  await expect(page.locator('#resumen')).toContainText('40 / 40 Mbps')
+  await button(page, 'Deshacer').click()
+  await expect(issue).toBeVisible()
+  await button(page, 'Simple').click()
+  await expect(page.locator('.traffic-stop')).toHaveCount(0)
+  await expect(page.locator('#resumen')).toContainText('40 / 40 Mbps')
+})

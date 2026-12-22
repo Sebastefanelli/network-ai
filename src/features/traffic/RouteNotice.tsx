@@ -21,7 +21,11 @@ export function RouteNotice({ change, name }: Props) {
           {[before, after].map((flow, i) => (
             <div key={i}>
               <small>{i ? 'Después' : 'Antes'}</small>
-              <span>{flow.path.map(name).join(' → ') || 'Sin conexión'}</span>
+              <span>
+                {flow.partial?.length
+                  ? flow.partial.map(name).join(' → ') + ' · Detenido'
+                  : flow.path.map(name).join(' → ') || 'Sin conexión'}
+              </span>
               <b>
                 {number(flow.delivered)} Mbps
                 {flow.delayMs !== null && ' · ' + number(flow.delayMs) + ' ms'}

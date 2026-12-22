@@ -30,7 +30,11 @@ export function Routes({
                   <td>
                     <button onClick={() => edit(f.id)}>{f.id} · Editar</button>
                   </td>
-                  <td>{f.path.map(name).join(' → ') || 'Desconectado'}</td>
+                  <td>
+                    {f.partial?.length
+                      ? f.partial.map(name).join(' → ') + ' · Detenido'
+                      : f.path.map(name).join(' → ') || 'Desconectado'}
+                  </td>
                   <td>{number(f.demand)} Mbps</td>
                   <td>{number(f.delivered)} Mbps</td>
                   <td>{f.delayMs === null ? '—' : number(f.delayMs) + ' ms'}</td>

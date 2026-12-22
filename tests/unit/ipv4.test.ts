@@ -1,3 +1,5 @@
+import { trafficRepair } from '../../src/engine/ipAdvice'
+import { simulate } from '../../src/engine/simulate'
 import { test, expect } from 'vitest'
 import { parseScenario } from '../../src/domain/scenario'
 import { remove } from '../../src/domain/edit'
@@ -85,4 +87,60 @@ test('switch transparente sin gateway, corte y ping entre interfaces', () => {
   expect(run(s).rtt).toBe(14)
   s.events.push({ kind: 'nodeState', t: 0, id: 'r1', up: false })
   expect(run(s).off).toEqual(['r1'])
+})
+
+test('la demanda usa IPv4 y consume capacidad solo hasta el router bloqueado', () => {
+  const s = lab()
+  const a = s.nodes[1].ip,
+    b = s.nodes[2].ip
+  if (a?.kind !== 'router' || b?.kind !== 'router') throw Error()
+  b.routes = []
+  expect(simulate(s).flows[0]).toMatchObject({ delivered: 40, delayMs: 7 })
+  a.routes = []
+  const step = simulate(s)
+  expect(step.flows[0]).toMatchObject({
+    delivered: 0,
+    delayMs: null,
+    path: [],
+    partial: ['pc', 'r1'],
+    problem: { node: 'r1', code: 'route' },
+  })
+  expect(step.links.map((l) => l.forward.delivered)).toEqual([40, 0, 0])
+  expect(step.totals).toMatchObject({ disconnected: 40, capacityLoss: 0 })
+  expect(simulate({ ...s, advanced: false }).totals.delivered).toBe(40)
+})
+test('gateway erróneo, máscara e IP duplicada impiden enviar tráfico', () => {
+  const s = lab()
+  const pc = s.nodes[0].ip
+  if (pc?.kind !== 'host') throw Error()
+  for (const [key, value, code] of [
+    ['gateway', '192.168.1.99', 'gateway'],
+    ['prefix', 16, 'mask'],
+    ['address', '192.168.1.1', 'duplicate'],
+  ] as const) {
+    const copy = structuredClone(s)
+    Object.assign(copy.nodes[0].ip!, { [key]: value })
+    const step = simulate(copy)
+    expect(step.flows[0]).toMatchObject({ delivered: 0, problem: { code } })
+    expect(step.links.every((l) => !l.forward.demand)).toBe(true)
+  }
+})
+
+test('la reparación de ida se verifica aunque falte retorno y advierte la competencia por capacidad', () => {
+  const s = lab()
+  const a = s.nodes[1].ip,
+    b = s.nodes[2].ip
+  if (a?.kind !== 'router' || b?.kind !== 'router') throw Error()
+  a.routes = []
+  b.routes = []
+  s.links[1].capacityMbps = 40
+  s.flows.push({ id: 'otro', from: 'r1', to: 'r2', profile: [{ t: 0, mbps: 40 }] })
+  const step = simulate(s)
+  const repair = trafficRepair(s, step, 'web')!
+  expect(repair.delivery).toBe(20)
+  expect(repair.affected).toMatchObject([
+    { before: { id: 'otro', delivered: 40 }, after: { id: 'otro', delivered: 20 } },
+  ])
+  expect(run(repair.candidate).problem?.leg).toBe('Vuelta')
+  expect(a.routes).toEqual([])
 })
