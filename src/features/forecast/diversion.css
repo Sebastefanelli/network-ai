@@ -113,16 +113,3 @@
   font-size: 13px;
   margin: 8px 0;
 }
-.sale-profile {
-  margin: 10px 0;
-  font-size: 14px;
-}
-.sale-profile summary {
-  font-weight: 600;
-  cursor: pointer;
-  padding: 8px 0;
-}
-.sale-profile button {
-  display: block;
-  padding: 8px 0;
-}

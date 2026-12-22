@@ -44,7 +44,7 @@ export function examples(branch: Scenario) {
       key: 'store',
       scenario: store,
       icon: ShoppingBag,
-      hint: 'Probá la IA y elegí entre ampliar o desviar.',
+      hint: 'Calculá cuántos usuarios admite tu red.',
     },
     { key: 'campus', scenario: campus, icon: Waypoints, hint: 'Configurá rutas y probá un ping.' },
     {

@@ -55,7 +55,7 @@ test('el perfil de Black Friday se puede adaptar a otra red', async ({ page }) =
   await page.getByLabel('Escenario', { exact: true }).selectOption('demo')
   await page.getByRole('button', { name: 'f1 · Editar' }).click()
   await page.getByText('Simular Black Friday').click()
-  await page.getByText('Reemplazar perfil con Black Friday').click()
+  await page.getByText('Editar Mbps manualmente').click()
   const inputs = page.getByLabel('Demanda (Mbps)')
   await expect(inputs).toHaveCount(4)
   await expect(inputs.nth(2)).toHaveValue('120')

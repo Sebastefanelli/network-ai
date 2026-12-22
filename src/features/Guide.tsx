@@ -50,10 +50,16 @@ export function Guide({ close }: { close: () => void }) {
         Aplicar desvío mantiene el cable principal disponible. Podés deshacerlo.
       </p>
       <p>
-        Para tu tienda, abrí Demandas, elegí origen y destino y desplegá Simular Black Friday.
-        Reemplazá el perfil y adaptá los Mbps y segundos antes de guardar. Cada valor dura hasta el
-        siguiente cambio. Para simular las descargas, elegí el servidor como origen y el cliente
-        como destino.
+        En Diagnóstico en vivo, pulsá Ajustar usuarios y compras. Para tu propia red, abrí Demandas,
+        elegí origen y destino y pulsá Simular Black Friday. Para descargas, usá el servidor como
+        origen y los clientes como destino. Ingresá los usuarios simultáneos y las compras por
+        segundo. Ajustá el tamaño de las páginas y de cada compra en Consumo por usuario y compra.
+      </p>
+      <p>
+        El simulador mantiene fijas las compras por segundo y busca el máximo de usuarios que deja
+        la ruta por debajo del 100 % en el pico de 25 a 44 s. Incluye los demás envíos del mismo
+        sentido. La IA calcula el riesgo con el historial. Probá el límite sugerido y guardá para
+        simularlo, o pasá a Editar Mbps manualmente para personalizar los tiempos.
       </p>
       <h3>Probar una falla</h3>
       <p>

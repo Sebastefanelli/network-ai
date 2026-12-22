@@ -1,3 +1,4 @@
+import { saleProfile, saleSchema } from '../domain/sale'
 import { Dialog } from './Dialog'
 import { Profile } from './Profile'
 import { useState, type FormEvent } from 'react'
@@ -28,9 +29,12 @@ export function Editor({ configureIp, scenario: s, selection, step, close, chang
   const { key, kind } = selection
   const [id, setId] = useState(selection.id ?? '')
   const [error, setError] = useState('')
+  const [endpoints, setEndpoints] = useState<{ from?: string; to?: string }>({})
   const node = s.nodes.find((n) => n.id === id)
   const link = step.links.find((l) => l.id === id)
   const flow = s.flows.find((f) => f.id === id)
+  const from = endpoints.from ?? flow?.from ?? selection.endpoints?.[0] ?? s.nodes[0]?.id
+  const to = endpoints.to ?? flow?.to ?? selection.endpoints?.[1] ?? s.nodes[1]?.id
   const current = deviceState(s, step.t).find((n) => n.id === id)
   const title = titles[key]
   const needsEndpoints = key !== 'nodes' && s.nodes.length < 2
@@ -97,11 +101,14 @@ export function Editor({ configureIp, scenario: s, selection, step, close, chang
           )
         } else close()
       } else {
+        const settings = data.get('sale')
+        if (settings === '') throw new Error('Revisá los valores del pico antes de guardar.')
+        const sale = settings ? saleSchema.parse(JSON.parse(String(settings))) : undefined
         const seconds = data.getAll('t')
-        const profile = data
-          .getAll('mbps')
-          .map((mbps, i) => ({ t: Number(seconds[i]), mbps: Number(mbps) }))
-        const next = { id: id || newId(s.flows, 'f'), from: a, to: b, profile }
+        const profile = sale
+          ? saleProfile(sale)
+          : data.getAll('mbps').map((mbps, i) => ({ t: Number(seconds[i]), mbps: Number(mbps) }))
+        const next = { id: id || newId(s.flows, 'f'), from: a, to: b, profile, sale }
         apply(
           { ...s, flows: flow ? s.flows.map((f) => (f.id === id ? next : f)) : [...s.flows, next] },
           true,
@@ -140,6 +147,7 @@ export function Editor({ configureIp, scenario: s, selection, step, close, chang
         <select
           value={id}
           onChange={(e) => {
+            setEndpoints({})
             setId(e.target.value)
             setError('')
           }}
@@ -237,11 +245,12 @@ export function Editor({ configureIp, scenario: s, selection, step, close, chang
                   Origen
                   <select
                     name="a"
+                    onChange={(e) => setEndpoints({ ...endpoints, from: e.target.value })}
                     disabled={key === 'links' && !!id}
                     defaultValue={
-                      (key === 'links' ? link?.a : flow?.from) ??
-                      selection.endpoints?.[0] ??
-                      s.nodes[0]?.id
+                      key === 'links'
+                        ? (link?.a ?? selection.endpoints?.[0] ?? s.nodes[0]?.id)
+                        : from
                     }
                   >
                     {options}
@@ -251,11 +260,10 @@ export function Editor({ configureIp, scenario: s, selection, step, close, chang
                   Destino
                   <select
                     name="b"
+                    onChange={(e) => setEndpoints({ ...endpoints, to: e.target.value })}
                     disabled={key === 'links' && !!id}
                     defaultValue={
-                      (key === 'links' ? link?.b : flow?.to) ??
-                      selection.endpoints?.[1] ??
-                      s.nodes[1]?.id
+                      key === 'links' ? (link?.b ?? selection.endpoints?.[1] ?? s.nodes[1]?.id) : to
                     }
                   >
                     {options}
@@ -298,7 +306,12 @@ export function Editor({ configureIp, scenario: s, selection, step, close, chang
                   )}
                 </>
               ) : (
-                <Profile initial={flow?.profile ?? [{ t: 0, mbps: 20 }]} />
+                <Profile
+                  base={s}
+                  route={{ id: id || newId(s.flows, 'f'), from, to }}
+                  settings={flow?.sale}
+                  initial={flow?.profile ?? [{ t: 0, mbps: 20 }]}
+                />
               )}
             </>
           )}

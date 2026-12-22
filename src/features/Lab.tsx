@@ -1,3 +1,4 @@
+import { SaleDiagnostic } from './sales/SaleCapacity'
 import { TrafficIssue } from './ipv4/TrafficIssue'
 import { campus } from '../scenarios/campus'
 import { IpMode, IpSettings } from './ipv4/IpSettings'
@@ -399,7 +400,13 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
                     inspect={inspect}
                     trial={activeTrial}
                     forecast={lab.forecast}
-                  />
+                  >
+                    <SaleDiagnostic
+                      issues={diagnosis.issues}
+                      base={scenario}
+                      edit={(id) => edit({ key: 'flows', id })}
+                    />
+                  </Monitor>
                 )}
                 {(!wired || step.flows.length > 0) && (
                   <FlowSummary playing={!!speed} snapshot={step} name={name} inspect={inspect} />

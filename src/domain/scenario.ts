@@ -1,3 +1,4 @@
+import { saleSchema, saleProfile } from './sale.ts'
 import { ipv4 } from './ipv4.ts'
 import { z } from 'zod'
 import { es } from 'zod/locales'
@@ -24,7 +25,13 @@ const link = z.object({
   up,
 })
 const point = z.object({ t, mbps: z.number().min(0).max(100000) })
-const flow = z.object({ id, from: id, to: id, profile: z.array(point).min(1).max(600) })
+const flow = z.object({
+  id,
+  from: id,
+  to: id,
+  sale: saleSchema.optional(),
+  profile: z.array(point).min(1).max(600),
+})
 const event = z.discriminatedUnion('kind', [
   z.object({ t, id, kind: z.literal('divert'), flows: z.array(id).min(1).max(100) }),
   z.object({ t, id, kind: z.literal('linkState'), up }),
@@ -77,7 +84,15 @@ const schema = z
             fail(['nodes', i, 'ip', 'ports'], 'La interfaz no pertenece a este router')
         }
     })
-    s.flows.forEach(({ from, to, profile }, i) => {
+    s.flows.forEach(({ from, to, profile, sale }, i) => {
+      if (sale) {
+        const expected = saleProfile(sale)
+        if (
+          profile.length !== expected.length ||
+          expected.some((p, j) => p.t !== profile[j].t || p.mbps !== profile[j].mbps)
+        )
+          fail(['flows', i, 'sale'], 'El perfil no coincide con los datos de Black Friday')
+      }
       if (!nodes.has(from)) fail(['flows', i, 'from'], 'Nodo inexistente')
       if (!nodes.has(to) || from === to) fail(['flows', i, 'to'], 'Elegí otro nodo existente')
       profile.forEach(({ t }, j) => {

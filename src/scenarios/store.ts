@@ -1,11 +1,7 @@
 import type { Scenario } from '../domain/scenario'
 
-export const blackFriday = [
-  { t: 0, mbps: 60 },
-  { t: 15, mbps: 95 },
-  { t: 25, mbps: 120 },
-  { t: 45, mbps: 60 },
-]
+import { saleProfile, saleDefaults } from '../domain/sale'
+export const blackFriday = saleProfile(saleDefaults)
 
 export const store: Scenario = {
   schemaVersion: 1,
@@ -24,6 +20,6 @@ export const store: Scenario = {
     { id: 'reserve', a: 'buyers', b: 'backup', capacityMbps: 150, delayMs: 4, up: true },
     { id: 'alt', a: 'backup', b: 'shop', capacityMbps: 150, delayMs: 4, up: true },
   ],
-  flows: [{ id: 'sales', from: 'buyers', to: 'shop', profile: blackFriday }],
+  flows: [{ id: 'sales', from: 'buyers', to: 'shop', profile: blackFriday, sale: saleDefaults }],
   events: [],
 }

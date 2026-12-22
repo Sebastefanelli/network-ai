@@ -64,6 +64,7 @@ export function Finding({ issue, link, name }: { issue: Issue; link: LinkResult;
 }
 
 type Props = {
+  children?: React.ReactNode
   failure?: React.ReactNode
   threshold?: number
   diagnosis: Diagnosis
@@ -77,6 +78,7 @@ type Props = {
   forecast: Forecast
 }
 export function Monitor({
+  children,
   failure,
   threshold,
   diagnosis,
@@ -144,6 +146,7 @@ export function Monitor({
           </p>
         )}
       </div>
+      {children}
       <LiveForecast
         threshold={threshold}
         diagnosis={diagnosis}

@@ -1,9 +1,53 @@
 import { useState } from 'react'
-import { blackFriday } from '../scenarios/store'
+import type { Scenario } from '../domain/scenario'
+import type { SaleRoute } from '../engine/sales'
+import { saleDefaults, saleProfile, saleSchema, type Sale } from '../domain/sale'
+import { SaleFields } from './sales/SaleFields'
 import { Plus, Trash2 } from 'lucide-react'
 import type { Flow } from '../domain/edit'
-export function Profile({ initial }: { initial: Flow['profile'] }) {
+export function Profile({
+  initial,
+  base,
+  route,
+  settings,
+}: {
+  initial: Flow['profile']
+  base: Scenario
+  route: SaleRoute
+  settings?: Sale
+}) {
+  const [sale, setSale] = useState(settings ?? saleDefaults)
+  const [automatic, toggle] = useState(!!settings)
   const [points, setPoints] = useState(initial)
+  if (automatic)
+    return (
+      <fieldset className="sale-profile">
+        <legend>Black Friday · Pico de actividad</legend>
+        <SaleFields base={base} route={route} sale={sale} update={setSale} />
+        <div className="sale-actions">
+          <button
+            type="button"
+            disabled={!saleSchema.safeParse(sale).success}
+            onClick={() => {
+              setPoints(saleProfile(sale))
+              toggle(false)
+            }}
+          >
+            Editar Mbps manualmente
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPoints(initial)
+              setSale(settings ?? saleDefaults)
+              toggle(!!settings)
+            }}
+          >
+            Recuperar perfil inicial
+          </button>
+        </div>
+      </fieldset>
+    )
   return (
     <fieldset>
       <legend>Perfil de demanda</legend>
@@ -22,19 +66,13 @@ export function Profile({ initial }: { initial: Flow['profile'] }) {
           Usar pico de ejemplo · 60 → 95 → 120 Mbps
         </button>
       )}
-      <details className="sale-profile">
-        <summary>Simular Black Friday</summary>
-        <p>
-          Un día resumido en segundos. De 60 Mbps sube a 95 a los 15 s, llega a 120 a los 25 s y
-          vuelve a 60 a los 45 s. Adaptá los tiempos y Mbps a tu tienda.
-        </p>
-        <button type="button" onClick={() => setPoints(blackFriday)}>
-          Reemplazar perfil con Black Friday
-        </button>
-        <button type="button" onClick={() => setPoints(initial)}>
-          Recuperar perfil inicial
-        </button>
-      </details>
+      <button type="button" className="sale-switch" onClick={() => toggle(true)}>
+        Simular Black Friday
+      </button>
+      <p>
+        En modo manual se guardan solo los Mbps. Black Friday permite calcularlos con usuarios y
+        compras.
+      </p>
       {points.map(({ t, mbps }, i) => (
         <div className="fields" key={i}>
           <label>
