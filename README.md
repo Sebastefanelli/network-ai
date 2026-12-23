@@ -17,7 +17,16 @@ La primera visita ofrece un lienzo vacío y siete escenarios guiados. Si ya hay 
 
 ## Simular tráfico según la actividad
 
-Abrí **Demandas → Simular tráfico** y elegí **Tipo de actividad**. Ingresá los usuarios simultáneos del pico. La app calcula el consumo total y el máximo de usuarios de esa ruta. En **Diagnóstico en vivo → Ajustar tráfico** podés cambiar de actividad. Para combinar usos, agregá una demanda por actividad.
+En **Demandas**, elegí un recorrido guardado o creá uno con origen y destino. La lista muestra los nombres de los equipos y su perfil guardado. **Mbps manuales** indica que el escenario ya trae valores de tráfico sin una actividad asignada. Pulsá **Simular tráfico → Tipo de actividad** para calcular los Mbps por usuario. Al guardar se reemplaza el perfil de ese recorrido. Con una actividad, la app también muestra el máximo de usuarios que admite la ruta.
+
+### Probar varias actividades en una demanda
+
+1. Abrí **Red de oficina → Demandas** y elegí **Usuarios → Servidor web · Mbps manuales**.
+2. Pulsá **Simular tráfico** y en **Tipo de actividad** elegí **Combinar actividades**. Ingresá 20 en navegación web, 10 en streaming, 10 en videollamadas y 2 en descargas. Si alguien hace dos cosas a la vez, contalo en ambas filas. Se suma el consumo de cada uso.
+3. El pico suma 2 + 50 + 12 + 20 = **84 Mbps**. En **Router principal → Switch A** hay otros 20 Mbps. El enlace de 100 Mbps recibe 104 Mbps a los 25 s. Cambiá a una descarga y el total del enlace baja a 94 Mbps.
+4. Volvé a dos descargas y guardá. Pulsá **Probar IA** para ver la alerta en el mapa y compararla con el resultado. Podés volver a editar en **Diagnóstico en vivo → Ajustar tráfico**.
+
+El editor simula una copia de toda la red de 25 a 44 s. Muestra el tramo más cargado, los demás que se saturan y las demandas sin ruta. Por separado, el pronóstico de la IA usa el historial hasta los 20 s para estimar el riesgo del 21 al 30. Puede equivocarse. La vista previa conserva el reloj y la configuración hasta que guardes.
 
 | Actividad | Referencia por usuario | Pico con 10 usuarios | Supuesto |
 |---|---:|---:|---|

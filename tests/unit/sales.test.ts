@@ -118,3 +118,37 @@ test('rechaza actividades desconocidas, valores fuera de rango y perfiles híbri
     expect(saleSchema.safeParse(settings).success).toBe(false)
   expect(saleSchema.safeParse({ activity: 'downloads', users: 10000 }).success).toBe(true)
 })
+
+const mixed = {
+  activity: 'mixed' as const,
+  counts: { web: 20, streaming: 10, calls: 10, downloads: 2 },
+}
+test('N-26 suma los cuatro usos en una demanda y conserva los grupos al importar', () => {
+  const sale = saleSchema.parse(mixed)
+  expect(saleTraffic(sale).total).toBe(84)
+  const flow = { ...selection, sale, profile: saleProfile(sale) }
+  const parsed = parseScenario(JSON.stringify({ ...store, flows: [flow] }))
+  expect(parsed.flows[0].sale).toEqual(mixed)
+  expect(simulate(parsed, 25).totals.demand).toBe(84)
+  expect(simulate(parsed, 45).totals.demand).toBe(42)
+  parsed.flows[0].profile[2].mbps = 80
+  expect(() => parseScenario(JSON.stringify(parsed))).toThrow(/sale/)
+})
+test('valida cada grupo, el límite combinado y los campos de la mezcla', () => {
+  for (const patch of [
+    { web: -1 },
+    { calls: 1.5 },
+    { downloads: 10000 },
+    { streaming: undefined },
+    { video: 1 },
+    { web: NaN },
+  ])
+    expect(saleSchema.safeParse({ ...mixed, counts: { ...mixed.counts, ...patch } }).success).toBe(
+      false,
+    )
+  expect(saleSchema.safeParse({ ...mixed, orders: 1 }).success).toBe(false)
+  expect(
+    saleSchema.safeParse({ ...mixed, counts: { web: 0, calls: 0, downloads: 0, streaming: 0 } })
+      .success,
+  ).toBe(false)
+})

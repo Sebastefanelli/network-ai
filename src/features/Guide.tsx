@@ -44,9 +44,17 @@ export function Guide({ close }: { close: () => void }) {
       </p>
       <h3>Simular tráfico</h3>
       <p>
-        Abrí Demandas, elegí origen y destino y pulsá Simular tráfico. En Tipo de actividad elegí
-        Navegación web, Streaming, Videollamadas o Descargas. Indicá cuántos usuarios coinciden en
-        el pico. La app estima los Mbps y muestra cuántos usuarios admite tu ruta.
+        En Demandas elegí un recorrido guardado o creá uno con origen y destino. «Mbps manuales»
+        indica que el tráfico se ingresó directamente. Pulsá Simular tráfico y, en Tipo de
+        actividad, elegí una actividad o Combinar actividades para repartir los usuarios entre
+        varios usos.
+      </p>
+      <p>
+        En Red de oficina, probá Usuarios → Servidor web con 20 en navegación web, 10 en streaming,
+        10 en videollamadas y 2 en descargas. Son 84 Mbps. Con los otros 20 Mbps que pasan por
+        Router principal → Switch A, se supera el límite de 100 Mbps. Bajá a una descarga y compará.
+        La simulación comprueba el pico de toda la red. La IA estima el riesgo a partir del
+        historial hasta los 20 s. Guardá y pulsá Probar IA para verlo en el mapa.
       </p>
       <p>
         Por ejemplo, 10 usuarios viendo video Full HD requieren un estimado de 50 Mbps. Para

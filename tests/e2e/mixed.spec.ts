@@ -1,0 +1,97 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+test('N-26 elige el recorrido de oficina, combina usuarios y contrasta el pico con la IA', async ({
+  page,
+}) => {
+  await page.goto('./')
+  page.on('dialog', (d) => d.accept())
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.getByLabel('Escenario', { exact: true }).selectOption('office')
+  await click('Demandas')
+  const dialog = page.getByRole('dialog')
+  const route = dialog.getByLabel('Seleccionar demanda')
+  await expect(route.locator('option')).toHaveText([
+    'Crear demanda',
+    'Internet → Servidor web · Mbps manuales',
+    'Usuarios → Servidor web · Mbps manuales',
+    'Servidor web → Base de datos · Mbps manuales',
+    'Usuarios → Servidor de archivos · Mbps manuales',
+  ])
+  await route.selectOption({ label: 'Usuarios → Servidor web · Mbps manuales' })
+  await click('Simular tráfico')
+  const activity = dialog.getByLabel('Tipo de actividad')
+  await activity.selectOption({ label: 'Combinar actividades' })
+  const users = (name: string) => dialog.getByLabel('Usuarios de ' + name)
+  const downloads = users('Descargas')
+  await users('Navegación web').fill('20')
+  await users('Streaming').fill('10')
+  await users('Videollamadas').fill('10')
+  await downloads.fill('1.5')
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await downloads.fill('2')
+  await expect(dialog.locator('.sale-breakdown strong')).toHaveText('84 Mbps')
+  const capacity = dialog.locator('.sale-capacity')
+  await expect(capacity).toContainText('La red se saturaría')
+  await expect(capacity).toContainText('Router principal → Switch A · 104 de 100 Mbps')
+  await expect(capacity).toContainText('Otras demandas aportan 20 Mbps')
+  await expect(dialog.locator('.mix-forecast')).toContainText(/Router principal → Switch A.*%/)
+  expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true)
+  await dialog.locator('.mix-forecast').scrollIntoViewIfNeeded()
+  await dialog.screenshot({ path: test.info().outputPath('mixta.png') })
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+  expect(audit.violations.map((v) => v.id)).toEqual([])
+  await activity.selectOption('custom')
+  await activity.selectOption('mixed')
+  await expect(downloads).toHaveValue('2')
+  await downloads.fill('1')
+  await expect(capacity).toContainText('La red aguanta el pico')
+  await expect(capacity).toContainText('94 de 100 Mbps')
+  await click('Guardar cambios')
+  const summary = page.locator('#monitor .sale-diagnostic')
+  await expect(summary).toContainText('74 Mbps en el pico')
+  await expect(summary).toContainText('La red aguanta el pico')
+  await expect(page.getByRole('status')).toHaveText('Guardado local')
+  await page.reload()
+  await click('Ajustar tráfico')
+  await expect(route.locator('option')).toHaveCount(5)
+  await expect(route.locator('option:checked')).toHaveText(
+    'Usuarios → Servidor web · Actividades combinadas',
+  )
+  await expect(activity).toHaveValue('mixed')
+  await expect(downloads).toHaveValue('1')
+  await expect(capacity).toContainText('94 de 100 Mbps')
+  await downloads.fill('2')
+  await expect(dialog.locator('.mix-forecast')).toContainText('Alerta')
+  await click('Guardar cambios')
+  await click('Probar IA')
+  await expect(page.locator('.wire-label.risk')).toHaveCount(1, { timeout: 12000 })
+  await expect(page.locator('#monitor .readings')).toContainText('Router principal → Switch A')
+})
+
+test('combina en una red propia y conserva el cálculo si falta la IA', async ({ page }) => {
+  await page.route('**/ml/model.json', (r) => r.abort())
+  await page.goto('./')
+  page.on('dialog', (d) => d.accept())
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  for (const name of ['Cliente', 'Servidor']) {
+    await click('Agregar ' + name)
+    await click('Configurar')
+    await click('Agregar equipo')
+  }
+  await click('Conectar')
+  await click('Agregar enlace')
+  await click('Demandas')
+  await click('Simular tráfico')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Tipo de actividad').selectOption('mixed')
+  await dialog.getByLabel('Usuarios de Navegación web').fill('0')
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await dialog.getByLabel('Usuarios de Streaming').fill('18')
+  await dialog.getByLabel('Usuarios de Descargas').fill('1')
+  await expect(dialog.locator('.sale-capacity')).toContainText('100 de 100 Mbps')
+  await expect(dialog.locator('.mix-forecast')).toContainText('Modelo no disponible')
+  await click('Agregar demanda')
+  await expect(page.locator('#monitor .sale-capacity')).toContainText('La red se saturaría')
+  await expect(page.getByRole('complementary')).toContainText('50 / 50 Mbps')
+})

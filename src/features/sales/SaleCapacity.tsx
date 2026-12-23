@@ -1,7 +1,10 @@
+import { activityLabel, flowLabel, deviceLabel } from './flowLabels'
+import { MixedCapacity } from './MixedCapacity'
+import { activitySchema } from '../../domain/sale'
 import { activities } from './activities'
 import { useEffect, useState } from 'react'
 import { Users, SlidersHorizontal } from 'lucide-react'
-import { saleTraffic, peakStart, peakEnd, type Sale } from '../../domain/sale'
+import { saleTraffic, peakStart, peakEnd, type SingleSale } from '../../domain/sale'
 import type { Issue } from '../../ml/monitor'
 import type { Scenario } from '../../domain/scenario'
 import { userLimit, type Budget, type SaleRoute } from '../../engine/sales'
@@ -12,7 +15,7 @@ import './sales.css'
 type Props = {
   base: Scenario
   route: SaleRoute
-  sale: Sale
+  sale: SingleSale
   issues?: Issue[]
   tryLimit?: (value: number) => void
 }
@@ -136,7 +139,7 @@ export function SaleDiagnostic({
   return (
     <section className="sale-diagnostic" aria-label="Capacidad de la ruta">
       <div className="sale-heading">
-        <b>{sale.activity ? activities[sale.activity].name : 'Pico de tráfico'}</b>
+        <b>{activityLabel(sale)}</b>
         <button onClick={() => edit(flow.id)} aria-haspopup="dialog">
           <SlidersHorizontal size={15} />
           {sale.activity ? 'Ajustar tráfico' : trafficLabels(base).edit}
@@ -150,15 +153,32 @@ export function SaleDiagnostic({
         >
           {flows.map((f) => (
             <option key={f.id} value={f.id}>
-              {f.id} · {f.from} → {f.to}
+              {flowLabel(base, f)}
             </option>
           ))}
         </select>
       )}
       <p>
-        {number(sale.users)} usuarios · {number(saleTraffic(sale).total)} Mbps en el pico
+        {sale.activity === 'mixed'
+          ? activitySchema.options
+              .filter((id) => sale.counts[id] > 0)
+              .map((id) => activities[id].name + ' × ' + number(sale.counts[id]))
+              .join(' · ')
+          : number(sale.users) + ' usuarios'}{' '}
+        · {number(saleTraffic(sale).total)} Mbps en el pico
       </p>
-      <SaleCapacity base={base} route={flow} sale={sale} issues={issues} />
+      {sale.activity === 'mixed' ? (
+        <>
+          {flows.length === 1 && (
+            <p>
+              {deviceLabel(base, flow.from)} → {deviceLabel(base, flow.to)}
+            </p>
+          )}
+          <MixedCapacity base={base} route={flow} sale={sale} />
+        </>
+      ) : (
+        <SaleCapacity base={base} route={flow} sale={sale} issues={issues} />
+      )}
     </section>
   )
 }

@@ -51,7 +51,14 @@ export function Profile({
   return (
     <fieldset>
       <legend>Perfil de demanda</legend>
-      <p>El valor se mantiene hasta el siguiente cambio.</p>
+      <button type="button" className="sale-switch" onClick={() => toggle(true)}>
+        Simular tráfico
+      </button>
+      <p>
+        Para calcular los Mbps por usuario, elegí un tipo de actividad o «Combinar actividades». El
+        cálculo se aplica al guardar.
+      </p>
+      <p>Este perfil usa Mbps manuales. Cada valor se mantiene hasta el siguiente cambio.</p>
       {points.length === 1 && (
         <button
           type="button"
@@ -66,12 +73,6 @@ export function Profile({
           Usar pico de ejemplo · 60 → 95 → 120 Mbps
         </button>
       )}
-      <button type="button" className="sale-switch" onClick={() => toggle(true)}>
-        Simular tráfico
-      </button>
-      <p>
-        Calculá los Mbps según la cantidad de usuarios y su actividad, o ingresalos manualmente.
-      </p>
       {points.map(({ t, mbps }, i) => (
         <div className="fields" key={i}>
           <label>

@@ -1,3 +1,4 @@
+import { TrafficModel } from './sales/trafficModel'
 import { SaleDiagnostic } from './sales/SaleCapacity'
 import { TrafficIssue } from './ipv4/TrafficIssue'
 import { campus } from '../scenarios/campus'
@@ -471,14 +472,16 @@ export function Lab({ scenario: example }: { scenario: Scenario }) {
           />
         )}
         {editor && (
-          <Editor
-            configureIp={configureIp}
-            scenario={scenario}
-            step={step}
-            selection={editor}
-            close={() => setEditor(undefined)}
-            change={change}
-          />
+          <TrafficModel.Provider value={lab.model}>
+            <Editor
+              configureIp={configureIp}
+              scenario={scenario}
+              step={step}
+              selection={editor}
+              close={() => setEditor(undefined)}
+              change={change}
+            />
+          </TrafficModel.Provider>
         )}
       </main>
     </div>

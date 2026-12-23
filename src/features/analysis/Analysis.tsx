@@ -1,3 +1,4 @@
+import { flowLabel } from '../sales/flowLabels'
 import { Dialog } from '../Dialog'
 import { useEffect, useRef, useState } from 'react'
 import { ChartNoAxesCombined } from 'lucide-react'
@@ -85,8 +86,10 @@ export function Analysis({ initial, scenario, step, name, close, apply }: Props)
                 setFlow(e.target.value)
               }}
             >
-              {step.flows.map((f) => (
-                <option key={f.id}>{f.id}</option>
+              {scenario.flows.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {flowLabel(scenario, f)}
+                </option>
               ))}
             </select>
           </label>

@@ -1,3 +1,5 @@
+import { ActivityGroups } from './ActivityGroups'
+import { MixedCapacity } from './MixedCapacity'
 import { useState } from 'react'
 import { activities } from './activities'
 import {
@@ -8,6 +10,7 @@ import {
   saleSchema,
   saleProfile,
   type Sale,
+  type MixedSale,
 } from '../../domain/sale'
 import type { Scenario } from '../../domain/scenario'
 import type { SaleRoute } from '../../engine/sales'
@@ -21,17 +24,27 @@ export function SaleFields({ base, route, sale, update }: Props) {
   const valid = saleSchema.safeParse(sale).success
   const { browsing, checkout, total } = saleTraffic(sale)
   const [custom, remember] = useState(saleDefaults)
-  const preset = sale.activity ? activities[sale.activity] : null
+  const [mix, rememberMix] = useState<MixedSale>()
+  const [lastUsers, rememberUsers] = useState(10)
+  const single = sale.activity && sale.activity !== 'mixed' ? sale.activity : null
+  const preset = single ? activities[single] : null
   function select(value: string) {
-    if (value === 'custom') {
-      update({ ...custom, users: sale.users })
+    const users = sale.activity === 'mixed' ? lastUsers : sale.users
+    if (!sale.activity) remember(sale)
+    if (sale.activity === 'mixed') rememberMix(sale)
+    if (value === 'mixed') {
+      rememberUsers(users)
+      const counts = { web: 0, streaming: 0, calls: 0, downloads: 0 }
+      if (single) counts[single] = users
+      update(mix ?? { activity: 'mixed', counts })
+    } else if (value === 'custom') {
+      update({ ...custom, users })
     } else {
-      if (!sale.activity) remember(sale)
-      update({ activity: activitySchema.parse(value), users: sale.users })
+      update({ activity: activitySchema.parse(value), users })
     }
   }
   function field(key: keyof typeof saleDefaults, label: string) {
-    if (!(key in sale)) return null
+    if (sale.activity === 'mixed' || !(key in sale)) return null
     const value = sale.activity ? sale.users : sale[key]
     return (
       <label>
@@ -58,16 +71,19 @@ export function SaleFields({ base, route, sale, update }: Props) {
                 {activities[id].name}
               </option>
             ))}
+            <option value="mixed">Combinar actividades</option>
             <option value="custom">Personalizado</option>
           </select>
         </label>
         {preset && field('users', 'Usuarios simultáneos')}
       </div>
-      {preset && sale.activity ? (
+      {sale.activity === 'mixed' ? (
+        <ActivityGroups sale={sale} update={update} />
+      ) : preset && single ? (
         <div className="activity-assumption">
           <preset.icon size={20} aria-hidden="true" />
           <div>
-            <strong>{number(activityMbps(sale.activity))} Mbps por usuario</strong>
+            <strong>{number(activityMbps(single))} Mbps por usuario</strong>
             <p>{preset.hint}</p>
           </div>
         </div>
@@ -96,7 +112,9 @@ export function SaleFields({ base, route, sale, update }: Props) {
             <span>Tráfico en el pico</span>
             <strong>{number(total)} Mbps</strong>
             <small>
-              {sale.activity ? (
+              {sale.activity === 'mixed' ? (
+                'Suma estimada en el sentido elegido'
+              ) : sale.activity ? (
                 <>
                   Estimación · {number(sale.users)} × {number(activityMbps(sale.activity))} Mbps en
                   el sentido elegido
@@ -109,12 +127,16 @@ export function SaleFields({ base, route, sale, update }: Props) {
               )}
             </small>
           </div>
-          <SaleCapacity
-            base={base}
-            route={route}
-            sale={sale}
-            tryLimit={(users) => update({ ...sale, users })}
-          />
+          {sale.activity === 'mixed' ? (
+            <MixedCapacity base={base} route={route} sale={sale} />
+          ) : (
+            <SaleCapacity
+              base={base}
+              route={route}
+              sale={sale}
+              tryLimit={(users) => update({ ...sale, users })}
+            />
+          )}
           <div className="sale-timeline" aria-label="Perfil de demanda calculado">
             {saleProfile(sale).map(({ t, mbps }) => (
               <span key={t}>
@@ -127,11 +149,13 @@ export function SaleFields({ base, route, sale, update }: Props) {
         <>
           <input type="hidden" name="sale" value="" />
           <p role="alert">
-            {sale.activity
-              ? 'Ingresá una cantidad entera de usuarios desde 0 hasta ' +
-                number(Math.floor(100000 / activityMbps(sale.activity))) +
-                '.'
-              : 'Usá usuarios enteros y una tasa de actividad mayor o igual a cero. Los consumos y el intervalo deben ser positivos. Máximo de 100.000 Mbps.'}
+            {sale.activity === 'mixed'
+              ? 'Usá números enteros desde 0 y agregá al menos un usuario. El total no puede superar los 100.000 Mbps.'
+              : sale.activity
+                ? 'Ingresá una cantidad entera de usuarios desde 0 hasta ' +
+                  number(Math.floor(100000 / activityMbps(sale.activity))) +
+                  '.'
+                : 'Usá usuarios enteros y una tasa de actividad mayor o igual a cero. Los consumos y el intervalo deben ser positivos. Máximo de 100.000 Mbps.'}
           </p>
         </>
       )}

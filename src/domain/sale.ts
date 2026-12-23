@@ -17,7 +17,18 @@ export function activityMbps(activity: Activity, users = 1) {
 }
 
 const users = z.int().nonnegative()
+const mixed = z.strictObject({
+  activity: z.literal('mixed'),
+  counts: z
+    .record(activitySchema, users)
+    .refine(
+      (counts) => Object.values(counts).some((count) => count > 0),
+      'Ingresá al menos un usuario.',
+    ),
+})
+export type MixedSale = z.infer<typeof mixed>
 const trafficSettings = z.union([
+  mixed,
   z.strictObject({ activity: activitySchema, users }),
   z.object({
     activity: z.undefined().optional(),
@@ -29,12 +40,20 @@ const trafficSettings = z.union([
   }),
 ])
 export type Sale = z.infer<typeof trafficSettings>
-export const defaultActivity: Sale = { activity: 'web', users: 10 }
+export type SingleSale = Exclude<Sale, MixedSale>
+export const defaultActivity: SingleSale = { activity: 'web', users: 10 }
 
 export const peakStart = 25
 export const peakEnd = 45
 
 export function saleTraffic(settings: Sale) {
+  if (settings.activity === 'mixed') {
+    const kbps = activitySchema.options.reduce(
+      (sum, id) => sum + ratesKbps[id] * settings.counts[id],
+      0,
+    )
+    return { browsing: activityMbps('web', settings.counts.web), checkout: 0, total: kbps / 1000 }
+  }
   if (settings.activity) {
     const total = activityMbps(settings.activity, settings.users)
     return { browsing: total, checkout: 0, total }

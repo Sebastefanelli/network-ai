@@ -1,5 +1,5 @@
 import type { Scenario } from '../domain/scenario'
-import { peakEnd, peakStart, saleTraffic, type Sale } from '../domain/sale'
+import { peakEnd, peakStart, saleTraffic, type SingleSale } from '../domain/sale'
 import { distribute, planTraffic } from './simulate'
 
 export type SaleRoute = { id: string; from: string; to: string }
@@ -13,16 +13,20 @@ export type Budget = {
   capacity: number
 }
 
+export function peakTimes(base: Scenario) {
+  const changes = new Set([peakStart])
+  for (const { t } of base.events) if (t > peakStart && t < peakEnd) changes.add(t)
+  for (const flow of base.flows)
+    for (const { t } of flow.profile) if (t > peakStart && t < peakEnd) changes.add(t)
+  return [...changes].sort((a, b) => a - b)
+}
+
 // La demanda editada conserva su ruta y sus desvíos pero libera su propia capacidad.
 export function saleBudget(base: Scenario, selection: SaleRoute): Budget {
   const flows = base.flows.filter((f) => f.id !== selection.id)
   const network = { ...base, flows: [...flows, { ...selection, profile: [{ t: 0, mbps: 0 }] }] }
-  const changes = new Set([peakStart])
-  for (const { t } of base.events) if (t > peakStart && t < peakEnd) changes.add(t)
-  for (const flow of flows)
-    for (const { t } of flow.profile) if (t > peakStart && t < peakEnd) changes.add(t)
   let worst: Budget | undefined
-  for (const t of [...changes].sort((a, b) => a - b)) {
+  for (const t of peakTimes(network)) {
     const plan = planTraffic(network, t)
     const route = plan.routed.find((f) => f.id === selection.id)!
     if (route.delayMs === null || !route.hops.length)
@@ -56,7 +60,7 @@ export function saleBudget(base: Scenario, selection: SaleRoute): Budget {
 }
 
 // El 100 % ya cuenta como saturación. Probar enteros con la misma fórmula del perfil.
-export function userLimit(available: number, sale: Sale) {
+export function userLimit(available: number, sale: SingleSale) {
   let low = 0,
     high = Number.MAX_SAFE_INTEGER
   while (low < high) {

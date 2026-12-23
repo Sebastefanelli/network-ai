@@ -1,3 +1,4 @@
+import { deviceLabel, flowLabel } from './sales/flowLabels'
 import { saleProfile, saleSchema } from '../domain/sale'
 import { Dialog } from './Dialog'
 import { Profile } from './Profile'
@@ -137,7 +138,7 @@ export function Editor({ configureIp, scenario: s, selection, step, close, chang
   }
   const options = s.nodes.map((n) => (
     <option key={n.id} value={n.id}>
-      {n.name} ({n.id})
+      {key === 'flows' ? deviceLabel(s, n.id) : n.name + ' (' + n.id + ')'}
     </option>
   ))
   return (
@@ -155,16 +156,19 @@ export function Editor({ configureIp, scenario: s, selection, step, close, chang
           <option value="">Crear {title.toLowerCase()}</option>
           {s[key].map((item) => (
             <option key={item.id} value={item.id}>
-              {item.id} ·{' '}
-              {'name' in item
-                ? item.name
-                : 'a' in item
-                  ? item.a + ' ↔ ' + item.b
-                  : item.from + ' → ' + item.to}
+              {'from' in item
+                ? flowLabel(s, item)
+                : item.id + ' · ' + ('name' in item ? item.name : item.a + ' ↔ ' + item.b)}
             </option>
           ))}
         </select>
       </label>
+      {key === 'flows' && (
+        <p className="flow-help">
+          La lista muestra los recorridos guardados y cómo se calcula su tráfico. Elegí uno o creá
+          una demanda entre dos equipos.
+        </p>
+      )}
       {key === 'nodes' && current && (
         <p className="node-state">
           {current.up ? 'Operativo' : 'Apagado'} · Equipo {current.id} · {step.t} s
