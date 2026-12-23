@@ -46,7 +46,7 @@ El JSON versión 3 incluye el puntaje inicial, las bifurcaciones (atributo, cort
 
 | Enlaces con tráfico y carga menor al 100 % | Sensibilidad | Precisión | F1 | Falsas alarmas por 100 negativos | Brier | Error de calibración |
 |---|---:|---:|---:|---:|---:|---:|
-| Regla del 80 % | 74,61 % | 32,14 % | 0,449 | 9,03 | — | — |
+| Regla del 80 % | 74,62 % | 32,14 % | 0,449 | 9,03 | — | — |
 | Regresión anterior | 53,04 % | 52,65 % | 0,528 | 2,74 | 0,03424 | 1,04 % |
 | Árboles calibrados | 66,95 % | 72,44 % | 0,696 | 1,46 | 0,02402 | 0,20 % |
 
