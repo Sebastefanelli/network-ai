@@ -68,9 +68,9 @@ Este JSON es el caso mínimo de referencia. Implementar un esquema versionado y 
 - Límites iniciales de producto: 50 nodos, 120 enlaces, 100 flujos, 600 segundos por ejecución y archivos de hasta 2 MiB. Validar eventos y perfiles dentro de ese intervalo, de 0 a 599. Rechazar versiones desconocidas con un mensaje accionable.
 - Guardar el escenario base y sus eventos en IndexedDB. Exportar e importar JSON. La reproducción parte siempre de la base para evitar aplicar dos veces los eventos. Si el almacenamiento falla, seguir en memoria y ofrecer descarga.
 
-### Perfil de Black Friday
+### Simular tráfico
 
-Cada demanda puede incluir el campo opcional `sale` con usuarios simultáneos enteros no negativos (`users`), compras por segundo no negativas (`orders`), tamaño de página en kB (`pageKB`), segundos entre páginas (`interval`) y kB adicionales por compra (`orderKB`). Los tres últimos valores son positivos. Usar el pico en Mbps `(users × pageKB / interval + orders × orderKB) × 8 / 1000`. A los 0, 15, 25 y 45 s se aplican respectivamente los factores 1/2, 95/120, 1 y 1/2. Validar que el perfil guardado coincida. El modo manual conserva los puntos y retira el campo al guardar.
+En Demandas, ofrecer «Simular tráfico» en cualquier topología. Mostrar usuarios y operaciones por segundo. En el ejemplo Tienda · Black Friday, llamar compras a las operaciones. Cada demanda puede incluir el campo opcional `sale` con usuarios simultáneos enteros no negativos (`users`), compras por segundo no negativas (`orders`), tamaño de página en kB (`pageKB`), segundos entre páginas (`interval`) y kB adicionales por compra (`orderKB`). Los tres últimos valores son positivos. Usar el pico en Mbps `(users × pageKB / interval + orders × orderKB) × 8 / 1000`. A los 0, 15, 25 y 45 s se aplican respectivamente los factores 1/2, 95/120, 1 y 1/2. Validar que el perfil guardado coincida. El modo manual conserva los puntos y retira el campo al guardar.
 
 La capacidad de la tienda es el máximo entero de usuarios que deja la carga por debajo del 100 % en todos los tramos del sentido elegido durante el pico de 25 a 44 s. Mantener fijas las compras y las demás demandas. Usar el mismo motor, comprobar cada cambio de capacidad, ruta o demanda y señalar el tramo limitante o la ausencia de ruta. Recalcular al aplicar o deshacer mejoras. Esta simulación del perfil programado se mantiene separada de los datos que recibe el predictor.
 
@@ -151,7 +151,7 @@ Para evaluar puntos únicos de falla, retirar cada componente activo por separad
 | N-20 | Abrir Estudio audiovisual y Biblioteca IPv4 desde la app | A los 20 s ambas tienen 81 % de carga. Avisar del crecimiento solo en el estudio. La simulación programada muestra el cruce en 30 s y conserva el reloj en 20 s. |
 | N-21 | Probar solución desde el aviso de Red de oficina a los 20 s | El mapa señala Router principal → Switch A. En 21–30 s, 200 Mbps reduce el pico del 120 % al 60 % y evita 6 s de saturación. Con 120 Mbps persiste el límite. Con 150 Mbps el pico es 80 %. Aplicar y deshacer conserva el reloj. |
 | N-22 | Abrir Tienda · Black Friday y probar la IA a los 20 s | En el pico de 25 s la red entrega 100 de 120 Mbps. Ampliar a 200 Mbps y desviar por Respaldo entregan 120 Mbps, con 5 y 8 ms de ida respectivamente. Probar conserva el reloj. Aplicar, deshacer y recargar reproducen el camino elegido. |
-| N-23 | Usar Simular Black Friday en otra topología | Crear o editar un perfil de 60, 95, 120 y 60 Mbps a los 0, 15, 25 y 45 s. Permitir modificar valores antes de guardar. |
+| N-23 | Usar Simular tráfico en una red propia | Crear o editar un perfil de 60, 95, 120 y 60 Mbps a los 0, 15, 25 y 45 s. Permitir modificar valores antes de guardar. |
 | N-24 | Configurar usuarios y compras en Tienda · Black Friday o una red propia | Con 1.000 usuarios, páginas de 250 kB cada 20 s y 10 compras/s de 250 kB extra, generar un pico de 120 Mbps. En la tienda, límite de 799 usuarios, 800 satura y el desvío de los 20 s admite 1.299 durante el pico. Recuperar los ajustes al recargar. |
 
 ## 8. Plan de desarrollo y salida

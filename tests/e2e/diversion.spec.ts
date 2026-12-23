@@ -49,12 +49,12 @@ test('Black Friday compara las rutas, desvía, deshace y conserva el desvío al 
   await expect(backup).toHaveAttribute('data-mbps', '120')
   await expect(page.getByRole('complementary')).toContainText('120 / 120 Mbps')
 })
-test('el perfil de Black Friday se puede adaptar a otra red', async ({ page }) => {
+test('Simular tráfico permite editar los Mbps en otra red', async ({ page }) => {
   await page.goto('./')
   page.on('dialog', (d) => d.accept())
   await page.getByLabel('Escenario', { exact: true }).selectOption('demo')
   await page.getByRole('button', { name: 'f1 · Editar' }).click()
-  await page.getByText('Simular Black Friday').click()
+  await page.getByRole('button', { name: 'Simular tráfico', exact: true }).click()
   await page.getByText('Editar Mbps manualmente').click()
   const inputs = page.getByLabel('Demanda (Mbps)')
   await expect(inputs).toHaveCount(4)

@@ -91,7 +91,7 @@ const schema = z
           profile.length !== expected.length ||
           expected.some((p, j) => p.t !== profile[j].t || p.mbps !== profile[j].mbps)
         )
-          fail(['flows', i, 'sale'], 'El perfil no coincide con los datos de Black Friday')
+          fail(['flows', i, 'sale'], 'El perfil no coincide con los datos de la simulación de tráfico')
       }
       if (!nodes.has(from)) fail(['flows', i, 'from'], 'Nodo inexistente')
       if (!nodes.has(to) || from === to) fail(['flows', i, 'to'], 'Elegí otro nodo existente')

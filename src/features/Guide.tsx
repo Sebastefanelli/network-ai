@@ -42,7 +42,13 @@ export function Guide({ close }: { close: () => void }) {
         Con 150 Mbps queda margen. Podés aplicar el cambio y deshacerlo, o cerrar sin aplicar y
         pulsar Comprobar en 10 s para ver si se cumple la alerta original.
       </p>
-      <h3>Simular Black Friday</h3>
+      <h3>Simular tráfico</h3>
+      <p>
+        En cualquier red, incluso si la armaste desde cero, abrí Demandas, elegí origen y destino y
+        pulsá Simular tráfico. Indicá los usuarios simultáneos y las operaciones por segundo. Una
+        operación puede ser una consulta, una descarga o una compra. Usá cero si solo querés simular
+        la actividad habitual de cada usuario.
+      </p>
       <p>
         Elegí Tienda · Black Friday y pulsá Probar IA. A los 20 s, abrí Probar solución. Alterná
         entre Actual, Ampliar y Desviar para ver por dónde pasarían los datos en el pico de los 25
@@ -50,14 +56,14 @@ export function Guide({ close }: { close: () => void }) {
         Aplicar desvío mantiene el cable principal disponible. Podés deshacerlo.
       </p>
       <p>
-        En Diagnóstico en vivo, pulsá Ajustar usuarios y compras. Para tu propia red, abrí Demandas,
-        elegí origen y destino y pulsá Simular Black Friday. Para descargas, usá el servidor como
-        origen y los clientes como destino. Ingresá los usuarios simultáneos y las compras por
-        segundo. Ajustá el tamaño de las páginas y de cada compra en Consumo por usuario y compra.
+        En la tienda, pulsá Ajustar usuarios y compras en Diagnóstico en vivo. Para descargas, usá
+        el servidor como origen y los clientes como destino. Ingresá los usuarios simultáneos y las
+        compras por segundo. Ajustá el tamaño de las páginas y de cada compra en Consumo por usuario
+        y compra.
       </p>
       <p>
-        El simulador mantiene fijas las compras por segundo y busca el máximo de usuarios que deja
-        la ruta por debajo del 100 % en el pico de 25 a 44 s. Incluye los demás envíos del mismo
+        El simulador mantiene fija la tasa de operaciones y busca el máximo de usuarios que deja la
+        ruta por debajo del 100 % en el pico de 25 a 44 s. Incluye los demás envíos del mismo
         sentido. La IA calcula el riesgo con el historial. Probá el límite sugerido y guardá para
         simularlo, o pasá a Editar Mbps manualmente para personalizar los tiempos.
       </p>

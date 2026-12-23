@@ -1,11 +1,13 @@
 import { saleTraffic, saleSchema, saleProfile, type Sale } from '../../domain/sale'
 import type { Scenario } from '../../domain/scenario'
 import type { SaleRoute } from '../../engine/sales'
+import { trafficLabels } from './trafficLabels'
 import { number } from '../status'
 import { SaleCapacity } from './SaleCapacity'
 
 type Props = { base: Scenario; route: SaleRoute; sale: Sale; update: (next: Sale) => void }
 export function SaleFields({ base, route, sale, update }: Props) {
+  const labels = trafficLabels(base)
   const valid = saleSchema.safeParse(sale).success
   const { browsing, checkout, total } = saleTraffic(sale)
   function field(key: keyof Sale, label: string) {
@@ -28,19 +30,16 @@ export function SaleFields({ base, route, sale, update }: Props) {
     <div className="sale-fields">
       <div className="fields">
         {field('users', 'Usuarios simultáneos')}
-        {field('orders', 'Compras por segundo')}
+        {field('orders', labels.rate)}
       </div>
       <details>
-        <summary>Consumo por usuario y compra</summary>
-        <p>
-          Estimá los datos que viajan en el sentido elegido. Las compras suman tráfico adicional a
-          la navegación.
-        </p>
+        <summary>Consumo por usuario y {labels.unit}</summary>
+        <p>{labels.help}</p>
         <div className="fields">
-          {field('pageKB', 'kB por página')}
-          {field('interval', 'Segundos entre páginas')}
+          {field('pageKB', labels.size)}
+          {field('interval', labels.interval)}
         </div>
-        {field('orderKB', 'kB adicionales por compra')}
+        {field('orderKB', 'kB adicionales por ' + labels.unit)}
         <p>Multiplicamos los kB por segundo por 8 y dividimos por 1000 para obtener Mbps.</p>
       </details>
       {valid ? (
@@ -50,7 +49,8 @@ export function SaleFields({ base, route, sale, update }: Props) {
             <span>Tráfico en el pico</span>
             <strong>{number(total)} Mbps</strong>
             <small>
-              Navegación {number(browsing)} Mbps + compras {number(checkout)} Mbps
+              {labels.activity} {number(browsing)} Mbps + {labels.operations} {number(checkout)}{' '}
+              Mbps
             </small>
           </div>
           <SaleCapacity
@@ -71,8 +71,8 @@ export function SaleFields({ base, route, sale, update }: Props) {
         <>
           <input type="hidden" name="sale" value="" />
           <p role="alert">
-            Usá usuarios enteros y compras sin valores negativos. Los consumos y el intervalo deben
-            ser positivos. Máximo de 100.000 Mbps.
+            Usá usuarios enteros y una tasa de actividad mayor o igual a cero. Los consumos y el
+            intervalo deben ser positivos. Máximo de 100.000 Mbps.
           </p>
         </>
       )}

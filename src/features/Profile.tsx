@@ -22,7 +22,7 @@ export function Profile({
   if (automatic)
     return (
       <fieldset className="sale-profile">
-        <legend>Black Friday · Pico de actividad</legend>
+        <legend>Simular tráfico</legend>
         <SaleFields base={base} route={route} sale={sale} update={setSale} />
         <div className="sale-actions">
           <button
@@ -67,11 +67,10 @@ export function Profile({
         </button>
       )}
       <button type="button" className="sale-switch" onClick={() => toggle(true)}>
-        Simular Black Friday
+        Simular tráfico
       </button>
       <p>
-        En modo manual se guardan solo los Mbps. Black Friday permite calcularlos con usuarios y
-        compras.
+        Calculá los Mbps según la cantidad de usuarios y su actividad, o ingresalos manualmente.
       </p>
       {points.map(({ t, mbps }, i) => (
         <div className="fields" key={i}>

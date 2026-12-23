@@ -4,6 +4,7 @@ import { saleTraffic, peakStart, peakEnd, type Sale } from '../../domain/sale'
 import type { Issue } from '../../ml/monitor'
 import type { Scenario } from '../../domain/scenario'
 import { userLimit, type Budget, type SaleRoute } from '../../engine/sales'
+import { trafficLabels } from './trafficLabels'
 import { number } from '../status'
 import './sales.css'
 
@@ -37,6 +38,7 @@ function useBudget(base: Scenario, { id, from, to }: SaleRoute) {
 }
 
 export function SaleCapacity({ base, route, sale, issues, tryLimit }: Props) {
+  const { operations } = trafficLabels(base)
   const budget = useBudget(base, route)
   const name = (id: string) => base.nodes.find((n) => n.id === id)?.name ?? id
   if (route.from === route.to) return <p>Elegí dos equipos distintos.</p>
@@ -71,14 +73,14 @@ export function SaleCapacity({ base, route, sale, issues, tryLimit }: Props) {
         Hasta {number(limit)} usuarios simultáneos
       </strong>
       <p>
-        {number(sale.orders)} compras/s fijas · Pico de {peakStart} a {peakEnd - 1} s
+        {number(sale.orders)} {operations}/s fijas · Pico de {peakStart} a {peakEnd - 1} s
       </p>
       <div className="sale-meter" aria-hidden="true">
         <i style={{ width: Math.min(100, (other * 100) / capacity) + '%' }} />
         <b style={{ width: (Math.min(available, total) * 100) / capacity + '%' }} />
       </div>
       <p>
-        {name(from)} → {name(to)} · {number(available)} Mbps para la tienda a los {t}&nbsp;s.
+        {name(from)} → {name(to)} · {number(available)} Mbps disponibles a los {t}&nbsp;s.
         {other > 0 ? ' Otros envíos piden ' + number(other) + ' Mbps.' : ''}
         {risk && ' La IA detectó riesgo en este tramo.'}
       </p>
@@ -86,7 +88,7 @@ export function SaleCapacity({ base, route, sale, issues, tryLimit }: Props) {
         {!available ? (
           'Otros envíos ya saturan este tramo.'
         ) : checkout >= available ? (
-          'Las compras solas ya alcanzan el límite. Bajá la tasa o ampliá la ruta.'
+          'Las ' + operations + ' solas ya alcanzan el límite. Bajá la tasa o ampliá la ruta.'
         ) : saturated ? (
           <>
             {total > available ? 'Superás el límite.' : 'Llegás al límite.'} Reducí el pico en{' '}
@@ -126,17 +128,17 @@ export function SaleDiagnostic({
   if (!flow?.sale) return null
   const { sale } = flow
   return (
-    <section className="sale-diagnostic" aria-label="Capacidad de Black Friday">
+    <section className="sale-diagnostic" aria-label="Capacidad de la ruta">
       <div className="sale-heading">
-        <b>Black Friday</b>
+        <b>Pico de tráfico</b>
         <button onClick={() => edit(flow.id)} aria-haspopup="dialog">
           <SlidersHorizontal size={15} />
-          Ajustar usuarios y compras
+          {trafficLabels(base).edit}
         </button>
       </div>
       {flows.length > 1 && (
         <select
-          aria-label="Demanda de Black Friday"
+          aria-label="Demanda de tráfico"
           value={flow.id}
           onChange={(e) => choose(e.target.value)}
         >
