@@ -55,6 +55,8 @@ test('Simular tráfico permite editar los Mbps en otra red', async ({ page }) =>
   await page.getByLabel('Escenario', { exact: true }).selectOption('demo')
   await page.getByRole('button', { name: 'f1 · Editar' }).click()
   await page.getByRole('button', { name: 'Simular tráfico', exact: true }).click()
+  await page.getByLabel('Tipo de actividad').selectOption('downloads')
+  await page.getByLabel('Usuarios simultáneos').fill('12')
   await page.getByText('Editar Mbps manualmente').click()
   const inputs = page.getByLabel('Demanda (Mbps)')
   await expect(inputs).toHaveCount(4)

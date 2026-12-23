@@ -174,3 +174,30 @@
     padding: 9px;
   }
 }
+.sale-fields .activity-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.activity-assumption {
+  background: light-dark(#eef4ff, #1c3048);
+  color: light-dark(#124695, #c0dcff);
+  display: flex;
+  gap: 10px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  align-items: flex-start;
+}
+.activity-assumption svg {
+  flex: none;
+}
+.editor .activity-assumption p {
+  color: inherit;
+  font-size: 13px;
+  margin-top: 3px;
+  line-height: 1.4;
+}
+@media (max-width: 480px) {
+  .sale-fields .activity-inputs {
+    grid-template-columns: 1fr;
+  }
+}

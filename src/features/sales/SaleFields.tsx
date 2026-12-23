@@ -1,4 +1,14 @@
-import { saleTraffic, saleSchema, saleProfile, type Sale } from '../../domain/sale'
+import { useState } from 'react'
+import { activities } from './activities'
+import {
+  activitySchema,
+  activityMbps,
+  saleDefaults,
+  saleTraffic,
+  saleSchema,
+  saleProfile,
+  type Sale,
+} from '../../domain/sale'
 import type { Scenario } from '../../domain/scenario'
 import type { SaleRoute } from '../../engine/sales'
 import { trafficLabels } from './trafficLabels'
@@ -10,8 +20,19 @@ export function SaleFields({ base, route, sale, update }: Props) {
   const labels = trafficLabels(base)
   const valid = saleSchema.safeParse(sale).success
   const { browsing, checkout, total } = saleTraffic(sale)
-  function field(key: keyof Sale, label: string) {
-    const value = sale[key]
+  const [custom, remember] = useState(saleDefaults)
+  const preset = sale.activity ? activities[sale.activity] : null
+  function select(value: string) {
+    if (value === 'custom') {
+      update({ ...custom, users: sale.users })
+    } else {
+      if (!sale.activity) remember(sale)
+      update({ activity: activitySchema.parse(value), users: sale.users })
+    }
+  }
+  function field(key: keyof typeof saleDefaults, label: string) {
+    if (!(key in sale)) return null
+    const value = sale.activity ? sale.users : sale[key]
     return (
       <label>
         {label}
@@ -28,29 +49,64 @@ export function SaleFields({ base, route, sale, update }: Props) {
   }
   return (
     <div className="sale-fields">
-      <div className="fields">
-        {field('users', 'Usuarios simultáneos')}
-        {field('orders', labels.rate)}
+      <div className={preset ? 'fields activity-inputs' : ''}>
+        <label>
+          Tipo de actividad
+          <select value={sale.activity ?? 'custom'} onChange={(e) => select(e.target.value)}>
+            {activitySchema.options.map((id) => (
+              <option key={id} value={id}>
+                {activities[id].name}
+              </option>
+            ))}
+            <option value="custom">Personalizado</option>
+          </select>
+        </label>
+        {preset && field('users', 'Usuarios simultáneos')}
       </div>
-      <details>
-        <summary>Consumo por usuario y {labels.unit}</summary>
-        <p>{labels.help}</p>
-        <div className="fields">
-          {field('pageKB', labels.size)}
-          {field('interval', labels.interval)}
+      {preset && sale.activity ? (
+        <div className="activity-assumption">
+          <preset.icon size={20} aria-hidden="true" />
+          <div>
+            <strong>{number(activityMbps(sale.activity))} Mbps por usuario</strong>
+            <p>{preset.hint}</p>
+          </div>
         </div>
-        {field('orderKB', 'kB adicionales por ' + labels.unit)}
-        <p>Multiplicamos los kB por segundo por 8 y dividimos por 1000 para obtener Mbps.</p>
-      </details>
+      ) : (
+        <>
+          <div className="fields">
+            {field('users', 'Usuarios simultáneos')}
+            {field('orders', labels.rate)}
+          </div>
+          <details>
+            <summary>Consumo por usuario y {labels.unit}</summary>
+            <p>{labels.help}</p>
+            <div className="fields">
+              {field('pageKB', labels.size)}
+              {field('interval', labels.interval)}
+            </div>
+            {field('orderKB', 'kB adicionales por ' + labels.unit)}
+            <p>Multiplicamos los kB por segundo por 8 y dividimos por 1000 para obtener Mbps.</p>
+          </details>
+        </>
+      )}
       {valid ? (
         <>
           <input type="hidden" name="sale" value={JSON.stringify(sale)} />
-          <div className="sale-breakdown">
+          <div className="sale-breakdown" aria-live="polite">
             <span>Tráfico en el pico</span>
             <strong>{number(total)} Mbps</strong>
             <small>
-              {labels.activity} {number(browsing)} Mbps + {labels.operations} {number(checkout)}{' '}
-              Mbps
+              {sale.activity ? (
+                <>
+                  Estimación · {number(sale.users)} × {number(activityMbps(sale.activity))} Mbps en
+                  el sentido elegido
+                </>
+              ) : (
+                <>
+                  {labels.activity} {number(browsing)} Mbps + {labels.operations} {number(checkout)}{' '}
+                  Mbps
+                </>
+              )}
             </small>
           </div>
           <SaleCapacity
@@ -71,8 +127,11 @@ export function SaleFields({ base, route, sale, update }: Props) {
         <>
           <input type="hidden" name="sale" value="" />
           <p role="alert">
-            Usá usuarios enteros y una tasa de actividad mayor o igual a cero. Los consumos y el
-            intervalo deben ser positivos. Máximo de 100.000 Mbps.
+            {sale.activity
+              ? 'Ingresá una cantidad entera de usuarios desde 0 hasta ' +
+                number(Math.floor(100000 / activityMbps(sale.activity))) +
+                '.'
+              : 'Usá usuarios enteros y una tasa de actividad mayor o igual a cero. Los consumos y el intervalo deben ser positivos. Máximo de 100.000 Mbps.'}
           </p>
         </>
       )}

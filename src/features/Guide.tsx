@@ -44,11 +44,17 @@ export function Guide({ close }: { close: () => void }) {
       </p>
       <h3>Simular tráfico</h3>
       <p>
-        En cualquier red, incluso si la armaste desde cero, abrí Demandas, elegí origen y destino y
-        pulsá Simular tráfico. Indicá los usuarios simultáneos y las operaciones por segundo. Una
-        operación puede ser una consulta, una descarga o una compra. Usá cero si solo querés simular
-        la actividad habitual de cada usuario.
+        Abrí Demandas, elegí origen y destino y pulsá Simular tráfico. En Tipo de actividad elegí
+        Navegación web, Streaming, Videollamadas o Descargas. Indicá cuántos usuarios coinciden en
+        el pico. La app estima los Mbps y muestra cuántos usuarios admite tu ruta.
       </p>
+      <p>
+        Por ejemplo, 10 usuarios viendo video Full HD requieren un estimado de 50 Mbps. Para
+        representar el envío de video, elegí el servidor como origen. La simulación cubre el sentido
+        elegido. Para una videollamada de ida y vuelta, agregá otra demanda con los extremos
+        invertidos. Elegí Personalizado para ajustar los consumos y las operaciones por segundo.
+      </p>
+      <h3>Probar una tienda en Black Friday</h3>
       <p>
         Elegí Tienda · Black Friday y pulsá Probar IA. A los 20 s, abrí Probar solución. Alterná
         entre Actual, Ampliar y Desviar para ver por dónde pasarían los datos en el pico de los 25

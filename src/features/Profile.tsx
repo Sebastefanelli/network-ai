@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Scenario } from '../domain/scenario'
 import type { SaleRoute } from '../engine/sales'
-import { saleDefaults, saleProfile, saleSchema, type Sale } from '../domain/sale'
+import { defaultActivity, saleProfile, saleSchema, type Sale } from '../domain/sale'
 import { SaleFields } from './sales/SaleFields'
 import { Plus, Trash2 } from 'lucide-react'
 import type { Flow } from '../domain/edit'
@@ -16,7 +16,7 @@ export function Profile({
   route: SaleRoute
   settings?: Sale
 }) {
-  const [sale, setSale] = useState(settings ?? saleDefaults)
+  const [sale, setSale] = useState(settings ?? defaultActivity)
   const [automatic, toggle] = useState(!!settings)
   const [points, setPoints] = useState(initial)
   if (automatic)
@@ -39,7 +39,7 @@ export function Profile({
             type="button"
             onClick={() => {
               setPoints(initial)
-              setSale(settings ?? saleDefaults)
+              setSale(settings ?? defaultActivity)
               toggle(!!settings)
             }}
           >

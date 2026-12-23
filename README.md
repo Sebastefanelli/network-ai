@@ -15,7 +15,20 @@ La primera visita ofrece un lienzo vacío y siete escenarios guiados. Si ya hay 
 - **Armar una red**. Elegí **Escenarios → Nueva red vacía**. Arrastrá un cliente y un servidor al mapa o elegí cada equipo y tocá dónde ubicarlo. Para usar el teclado, elegí el equipo y pulsá **Configurar**. Seleccioná **Cable**, tocá los dos equipos y guardá el enlace. Con **Demandas** indicá cuántos Mbps enviar.
 - **Modo noche**. Pulsá la luna junto a la ayuda. El sol vuelve al modo claro. La interfaz toma el tema inicial del sistema y recuerda tu elección en el navegador si tiene almacenamiento disponible.
 
-## Simular tráfico y elegir una ruta
+## Simular tráfico según la actividad
+
+Abrí **Demandas → Simular tráfico** y elegí **Tipo de actividad**. Ingresá los usuarios simultáneos del pico. La app calcula el consumo total y el máximo de usuarios de esa ruta. En **Diagnóstico en vivo → Ajustar tráfico** podés cambiar de actividad. Para combinar usos, agregá una demanda por actividad.
+
+| Actividad | Referencia por usuario | Pico con 10 usuarios | Supuesto |
+|---|---:|---:|---|
+| Navegación web | 0,1 Mbps | 1 Mbps | Una página de 250 kB cada 20 s |
+| Streaming | 5 Mbps | 50 Mbps | Video Full HD según la [velocidad recomendada por Netflix](https://help.netflix.com/es/node/306) |
+| Videollamadas | 1,2 Mbps | 12 Mbps | Llamada individual HD 720p según los [requisitos de Zoom](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0066166) |
+| Descargas | 10 Mbps | 100 Mbps | Un archivo de 75 MB por minuto |
+
+Son estimaciones para el sentido seleccionado. La calidad del video, la compresión y los hábitos de uso cambian el consumo real. Para descargas o streaming, elegí el servidor como origen y los clientes como destino. Para simular ambas direcciones de una videollamada, creá una segunda demanda en sentido inverso. El pico dura de 25 a 44 s. El 100 % ya cuenta como saturación.
+
+## Probar la tienda y elegir una ruta
 
 Elegí **Tienda · Black Friday → Probar IA**. A los 20 s, tocá **Riesgo IA** o **Probar solución**. El mapa del comparador muestra por dónde pasaría el tráfico en el pico de los 25 s. Alterná entre las tres opciones sin avanzar el reloj.
 
@@ -29,7 +42,7 @@ Pulsá **Aplicar desvío** y reproducí la simulación para ver los paquetes por
 
 ### ¿Cuántos usuarios aguanta la tienda?
 
-En **Diagnóstico en vivo → Ajustar usuarios y compras** ingresá los usuarios simultáneos y las compras por segundo previstos en el pico. En cualquier red, incluso una creada desde cero, abrí **Demandas**, elegí origen y destino y pulsá **Simular tráfico**. Configurá usuarios simultáneos y operaciones por segundo. Usá cero operaciones si solo querés simular la actividad habitual de los usuarios. En la tienda de ejemplo, cada operación representa una compra. En **Consumo por usuario y compra** podés ajustar los tamaños y el intervalo entre páginas. Usá valores del sentido elegido. Para descargas, elegí el servidor como origen y los clientes como destino.
+En **Diagnóstico en vivo → Ajustar usuarios y compras** la tienda usa **Personalizado**. Ingresá los usuarios simultáneos y las compras por segundo previstos en el pico. En **Consumo por usuario y compra** podés ajustar los tamaños y el intervalo entre páginas. En cualquier otra red, elegí **Personalizado** para definir las operaciones adicionales por segundo. Los cuatro perfiles de actividad calculan el pico solo a partir de los usuarios, sin agregar operaciones.
 
 - **Navegación**. Con 1.000 usuarios que cargan una página de 250 kB cada 20 s, la demanda es de 100 Mbps.
 - **Compras**. A 10 compras/s con 250 kB adicionales por compra se suman 20 Mbps. Contá solo el tráfico extra para evitar duplicar el de navegación.

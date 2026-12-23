@@ -87,3 +87,34 @@ test('valida los supuestos y rechaza perfiles importados contradictorios', () =>
   invalid.flows[0].profile[2].mbps = 110
   expect(() => parseScenario(JSON.stringify(invalid))).toThrow(/sale/)
 })
+
+test.each([
+  ['web', 1, 999],
+  ['streaming', 50, 19],
+  ['calls', 12, 83],
+  ['downloads', 100, 9],
+] as const)(
+  'estima %s con usuarios, sin sumar operaciones del perfil anterior',
+  (activity, total, limit) => {
+    const sale = { activity, users: 10 }
+    expect(saleTraffic(sale)).toEqual({ browsing: total, checkout: 0, total })
+    expect(userLimit(100, sale)).toBe(limit)
+    const flow = { ...selection, sale, profile: saleProfile(sale) }
+    const parsed = parseScenario(JSON.stringify({ ...store, flows: [flow] }))
+    expect(parsed.flows[0].sale).toEqual(sale)
+    expect(simulate(parsed, 25).totals.demand).toBe(total)
+    expect(simulate(parsed, 45).totals.demand).toBe(total / 2)
+    expect(saleTraffic({ ...sale, users: 0 }).total).toBe(0)
+  },
+)
+test('rechaza actividades desconocidas, valores fuera de rango y perfiles híbridos', () => {
+  for (const settings of [
+    { activity: 'invalid', users: 5 },
+    { activity: 'streaming', users: 0.5 },
+    { activity: 'web', users: -1 },
+    { activity: 'downloads', users: 10001 },
+    { ...saleDefaults, activity: 'calls' },
+  ])
+    expect(saleSchema.safeParse(settings).success).toBe(false)
+  expect(saleSchema.safeParse({ activity: 'downloads', users: 10000 }).success).toBe(true)
+})

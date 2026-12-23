@@ -1,3 +1,4 @@
+import { activities } from './activities'
 import { useEffect, useState } from 'react'
 import { Users, SlidersHorizontal } from 'lucide-react'
 import { saleTraffic, peakStart, peakEnd, type Sale } from '../../domain/sale'
@@ -73,7 +74,12 @@ export function SaleCapacity({ base, route, sale, issues, tryLimit }: Props) {
         Hasta {number(limit)} usuarios simultáneos
       </strong>
       <p>
-        {number(sale.orders)} {operations}/s fijas · Pico de {peakStart} a {peakEnd - 1} s
+        {!sale.activity && (
+          <>
+            {number(sale.orders)} {operations}/s fijas ·{' '}
+          </>
+        )}
+        Pico de {peakStart} a {peakEnd - 1} s
       </p>
       <div className="sale-meter" aria-hidden="true">
         <i style={{ width: Math.min(100, (other * 100) / capacity) + '%' }} />
@@ -130,10 +136,10 @@ export function SaleDiagnostic({
   return (
     <section className="sale-diagnostic" aria-label="Capacidad de la ruta">
       <div className="sale-heading">
-        <b>Pico de tráfico</b>
+        <b>{sale.activity ? activities[sale.activity].name : 'Pico de tráfico'}</b>
         <button onClick={() => edit(flow.id)} aria-haspopup="dialog">
           <SlidersHorizontal size={15} />
-          {trafficLabels(base).edit}
+          {sale.activity ? 'Ajustar tráfico' : trafficLabels(base).edit}
         </button>
       </div>
       {flows.length > 1 && (
